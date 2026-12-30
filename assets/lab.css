@@ -1,0 +1,81 @@
+:root {
+  --ink: #17264f;
+  --navy: #1d2d60;
+  --muted: #4f5f72;
+  --line: #d9dfe5;
+  color: var(--ink);
+  background: #f6f7f8;
+  font-family: "Segoe UI", system-ui, "Microsoft YaHei", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+* {box-sizing:border-box}
+body,h1,h2,p {margin:0}
+.wrap {width:min(1180px,90%); margin-inline:auto}
+header {background:var(--navy); color:white}
+.bar,.identity,footer,.category,.action {display:flex; align-items:center}
+.bar,footer,.action {justify-content:space-between}
+.bar {min-height:82px; gap:12px}
+.identity img {margin-right:12px}
+.identity strong {font-size:23px; letter-spacing:.04em}
+.identity span {border-left:1px solid #7481a3; padding-left:20px; margin-left:20px; font-size:15px; color:#f0f2fa}
+#language {cursor:pointer; font:inherit; font-size:14px; font-weight:600; color:white; padding:8px 16px; min-height:40px; border-radius:6px; border:1px solid #8c97b5; background:transparent; white-space:nowrap}
+#language:hover {background:#ffffff16}
+a {color:inherit; text-decoration:none}
+:focus-visible {outline:3px solid #df9f37; outline-offset:4px}
+main {padding-block:clamp(34px,5vh,68px) 42px}
+h1 {font-size:clamp(42px,5.2vw,70px); line-height:1.07; letter-spacing:-.052em; font-weight:700}
+.intro {margin:14px 0 32px; font-size:clamp(16px,1.5vw,19px); line-height:1.5; color:var(--muted)}
+.projects {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(15px,2vw,26px)}
+.lab {display:flex; flex-direction:column; background:white; border:1px solid var(--line); border-radius:14px; overflow:hidden; transition:box-shadow .2s,border-color .2s}
+.lab:hover,.lab:focus-visible {border-color:#9daaca; box-shadow:0 8px 24px #1d2d6010}
+.lab img {display:block; width:100%; height:auto; aspect-ratio:960/620; object-fit:cover; border-bottom:1px solid #152d4310}
+.details {display:flex; flex:1; flex-direction:column; padding:clamp(17px,1.8vw,24px) clamp(17px,1.85vw,26px) 20px}
+.category {gap:10px; text-transform:uppercase; font-size:11px; letter-spacing:.105em; font-weight:700; color:#506282}
+.category span:first-child {font-size:13px; letter-spacing:.025em; display:flex; align-items:center}
+.category span:first-child::after {content:""; margin-left:10px; width:25px; height:2px; background:#d6b071}
+h2 {margin:8px 0 12px; font-size:clamp(23px,2.25vw,30px); letter-spacing:-.035em; line-height:1.2}
+.details p {font-size:16px; line-height:1.53; margin-bottom:25px; color:#41516b}
+.action {border-top:1px solid #e5e8ef; padding-top:17px; margin-top:auto; gap:6px}
+.action strong {display:flex; align-items:center; gap:10px; font-size:16px; font-weight:650; color:#1d4789}
+.action strong::after {content:"→"; font:23px/1 Arial,sans-serif; transition:transform .2s}
+.lab:hover .action strong::after {transform:translateX(4px)}
+small {font-size:13px; color:var(--muted)}
+footer {gap:14px; padding:21px 0 32px; font-size:14px; color:var(--muted); border-top:1px solid var(--line); flex-wrap:wrap}
+footer a {font-weight:600; color:var(--navy)}
+footer a:hover {text-decoration:underline}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2 {letter-spacing:0}
+:lang(zh-Hans) .category {font-size:13px}
+:lang(zh-Hans) .details p {line-height:1.75}
+@media(max-width:900px) {
+  .wrap {width:92%}
+  .intro {margin-bottom:24px}
+  .details p {font-size:15px}
+  .action strong {font-size:15px}
+  .category {letter-spacing:.06em}
+}
+@media(max-width:790px) {
+  .wrap {width:min(92%,680px)}
+  .projects {grid-template-columns:1fr; gap:20px}
+  .lab {display:grid; grid-template-columns:40% 60%; align-items:center}
+  .lab img {border-bottom:none}
+  .details {padding:18px}
+  .details p {margin-bottom:16px}
+  .bar {min-height:70px}
+  .identity span {font-size:13px; padding-left:12px; margin-left:12px}
+  .identity img {height:42px; width:42px; margin-right:8px}
+  .identity strong {font-size:19px}
+}
+@media(max-width:575px) {
+  .wrap {width:min(90%,425px)}
+  .identity {display:grid; grid-template-columns:auto 1fr}
+  .identity img {grid-row:span 2}
+  .identity span {font-size:11px; padding:0; margin:0; border:0}
+  #language {padding:7px 10px}
+  .intro {margin-top:10px}
+  .lab {display:flex; align-items:stretch}
+  .details {padding:20px}
+  h2 {font-size:26px}
+  main {padding-block:28px}
+  footer {font-size:13px}
+}
+@media(prefers-reduced-motion:reduce) {*,:before,:after {transition:none!important}}

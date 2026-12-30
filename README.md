@@ -1,0 +1,38 @@
+<img src="assets/bnta-tree.png" alt="BNTA" width="72" align="right">
+
+# Robotics Lab · 机器人实验室
+
+**BNTA Interdisciplinary Education Center · 北京市新英才学校交叉学科中心**
+
+[Open Robotics Lab](https://bnta-iec.github.io/robotics-lab/) · [中文入口](https://bnta-iec.github.io/robotics-lab/?lang=zh)
+
+Three browser simulations let students control an arm, give a robot instructions and design a machine for a household task. Choose any lab. No account, installation or physical robot is required.
+
+在浏览器里操控机械臂、用指令整理书桌，或设计一台解决家庭实际问题的机器人。三个项目均可独立体验，无需登录、安装软件或连接实体机器人。
+
+| Open a lab · 进入项目 | First activity · 入门任务 | Guide and source · 使用说明与源码 |
+| --- | --- | --- |
+| [Robot Lab](https://bnta-iec.github.io/robotics-lab/beginner-3axis/) · [机械臂入门](https://bnta-iec.github.io/robotics-lab/beginner-3axis/?lang=zh) | Move a gripper along X, Y and Z. Record a pickup and replay it.<br>调节三个坐标，录制并回放抓取动作。 | [Beginner three-axis](beginner-3axis/) |
+| [Six Axis Agent](https://bnta-iec.github.io/robotics-lab/six-axis-agent/) · [六轴机械臂助手](https://bnta-iec.github.io/robotics-lab/six-axis-agent/?lang=zh) | Give one command, check its preview, then arrange objects to match the reference desk.<br>输入一条指令，检查动作预览，再对照参考图整理桌面。 | [Command examples](six-axis-agent/) |
+| [Home Helper Lab](https://bnta-iec.github.io/robotics-lab/home-helper-lab/) · 家庭机器人助手 | Design and program a mobile arm to move a package, relocate a flowerpot and stand up a bin.<br>设计移动机械臂并编程，让它搬运包裹、移动花盆、扶起垃圾桶。 | [Design and programming](home-helper-lab/) |
+
+## Classroom use · 课堂使用
+
+- Use a WebGL 2 browser. A laptop or tablet gives more space for controls and the 3D view. Select the BNTA tree in any lab to return to the collection.
+- Robot Lab and Six Axis Agent support English and Chinese. Home Helper Lab uses English controls.
+- **Six Axis Agent uses local commands.** It recognizes the supported phrases in English and Chinese. Free-form AI chat is unavailable on this deployment. Optional dictation uses your browser's speech service.
+- Save Robot Lab and Home Helper Lab files before leaving. Six Axis recordings stay in the current page session. This collection contains the student tools only.
+
+建议使用支持 WebGL 2 的电脑或平板浏览器。点击各项目左上角的校徽可返回首页。前两个项目支持中英文，家庭机器人助手使用英文界面。六轴机械臂助手在本地识别中英文指令，当前未开启 AI 自由对话。离开前请保存机械臂入门和家庭机器人助手的文件，六轴录制仅在本次页面会话中保留。
+
+## Run and maintain
+
+Serve this folder as a single static site. From the repository root, run `python -m http.server 8000 --bind 127.0.0.1` and visit [localhost](http://127.0.0.1:8000/). No build step is needed. Keep the folders together because the two arm simulators share Three.js, kinematics and the FR5 rig.
+
+GitHub Pages serves the root of `main`. The empty `.nojekyll` file preserves the static tree. Run `node --test tests/*.test.mjs` with a current Node.js installation to check the package and local command sequences.
+
+## Credits
+
+Developed by Christopher Hansen for the BNTA Interdisciplinary Education Center. The previews are views of the included simulations. The BNTA tree identifies Beijing New Talent Academy.
+
+The arm labs build on [BNTA Robotics](https://github.com/zhinii/bnta-robotics/tree/2b769bbb7feb566575e52f1a0097e927cfd04722). Their original MIT notices are retained in [Robot Lab](beginner-3axis/LICENSE) and [Six Axis Agent](six-axis-agent/LICENSE). The FAIRINO FR5 model records are included with [Robot Lab](beginner-3axis/assets/challenge-fr5/PROVENANCE.json) and [Six Axis Agent](six-axis-agent/assets/fr5-provenance.json). See [Three.js](beginner-3axis/vendor/three/LICENSE), [meshoptimizer](beginner-3axis/vendor/three/examples/jsm/libs/MESHOPT-LICENSE.md) and [Home Helper library notices](home-helper-lab/vendor/NOTICE.txt) for third-party credits. Preserve the original notices when sharing. No additional license is granted here for school branding, CAD or other third-party materials.
