@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {GLTFLoader} from '../beginner-3axis/vendor/three/examples/jsm/loaders/GLTFLoader.js';
+import {GLTFLoader} from '../robot-arm-lab/vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {fk,ROBOT_SCALE} from './kinematics.mjs?v=rulers-20261210-1';
 
 // The seven CAD assemblies stay in their manufacturer joint frames. Only a

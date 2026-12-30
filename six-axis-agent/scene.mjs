@@ -1,6 +1,6 @@
 import {loadFR5,poseFR5,ghostFR5} from './fr5-model.mjs?v=rulers-20261210-1';
 import * as THREE from 'three';
-import { OrbitControls } from '../beginner-3axis/vendor/three/examples/jsm/controls/OrbitControls.js';
+import { OrbitControls } from '../robot-arm-lab/vendor/three/examples/jsm/controls/OrbitControls.js';
 import { toolPose } from './kinematics.mjs?v=rulers-20261210-1';
 import { CATALOG, DESK, RULERS, graspWidth } from './world.mjs?v=rulers-20261210-1';
 import {objectGeometry,gripperGeometry} from './shapes.mjs?v=rulers-20261210-1';

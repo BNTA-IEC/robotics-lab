@@ -1,4 +1,4 @@
-import {fk as fr5FK,LIMITS as FR5_LIMITS,ORIGINS,FLANGE_OFFSET} from '../beginner-3axis/fr5/rig.mjs?v=standard-fr5-cad-1';
+import {fk as fr5FK,LIMITS as FR5_LIMITS,ORIGINS,FLANGE_OFFSET} from '../robot-arm-lab/fr5/rig.mjs?v=standard-fr5-cad-1';
 export const ROBOT_MODEL='fairino-fr5-desk-scale-1';
 export const ROBOT_SCALE=.4;
 const DESK_HOME=[0,-90,-90,-90,90,-90];

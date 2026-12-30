@@ -11,7 +11,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 header{height:64px;padding:0 3%;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #dddfd7}
 .brand{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;font-size:15px;white-space:nowrap}
 .brand b{font-weight:550}
-.brand-mark{display:block;width:36px;height:36px;object-fit:contain;border-radius:4px;opacity:.85}
+.brand-mark{display:block;width:36px;height:36px;object-fit:contain;border-radius:4px}
 .header-actions{display:flex;align-items:center;gap:12px}
 #language{background:transparent;border:1px solid #d5d9d2;border-radius:7px;padding:8px 12px;font-size:12px;min-height:44px}
 .status{font-size:11px;white-space:nowrap;color:#75664e}

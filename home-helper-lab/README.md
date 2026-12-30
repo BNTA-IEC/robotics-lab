@@ -1,4 +1,4 @@
-# Home Helper Lab · 家庭机器人助手
+# <img src="../assets/bnta-tree.png" width="40" alt="BNTA"> Home Helper Lab · 家庭机器人助手
 
 Design a mobile robot arm and test it in a simulated home. This Grade 7 lab connects arm geometry, movement planning and physical contact.
 

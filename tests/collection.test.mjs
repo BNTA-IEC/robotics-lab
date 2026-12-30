@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {join, relative, resolve, sep} from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const labs = ['beginner-3axis', 'six-axis-agent', 'home-helper-lab'];
+const labs = ['robot-arm-lab', 'six-axis-agent', 'home-helper-lab'];
 const read = path => readFileSync(join(root, path), 'utf8');
 const files = dir => readdirSync(dir, {withFileTypes:true}).flatMap(entry => {
   if (entry.name === '.git' || entry.name === 'node_modules') return [];
@@ -15,6 +15,9 @@ const files = dir => readdirSync(dir, {withFileTypes:true}).flatMap(entry => {
 
 test('each project opens from the hub and links back through the BNTA tree', () => {
   const hub = read('index.html');
+  assert.match(hub, /<header>[\s\S]*?<img src="assets\/bnta-tree.png"[^>]*alt="BNTA tree"/);
+  assert.match(hub, /Robot Arm Lab/);
+  assert.doesNotMatch(hub, /beginner-3axis/);
   for (const lab of labs) {
     assert.ok(hub.includes('href="./' + lab + '/"'), lab);
     const html = read(lab + '/index.html');
@@ -22,6 +25,12 @@ test('each project opens from the hub and links back through the BNTA tree', () 
     assert.match(header, /<a [^>]*href="\.\.\/"[^>]*>\s*<img [^>]*src="\.\.\/assets\/bnta-tree.png"/);
     assert.match(html, /rel="icon"[^>]+href="\.\.\/assets\/bnta-tree.png"/);
   }
+});
+
+test('existing classroom links retain the language and fragment under a renamed fork', () => {
+  const redirect = read('beginner-3axis/index.html');
+  assert.match(redirect, /location\.replace\('\.\.\/robot-arm-lab\/' \+ location\.search \+ location\.hash\)/);
+  assert.ok(redirect.includes('href="../robot-arm-lab/"'));
 });
 
 test('static references exist under the case-sensitive Pages subpath', () => {

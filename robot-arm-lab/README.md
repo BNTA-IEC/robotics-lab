@@ -1,4 +1,4 @@
-# BNTA Robot Lab · 机器人实验室
+# <img src="../assets/bnta-tree.png" width="40" alt="BNTA"> Robot Arm Lab · 机械臂实验室
 
 Start with three coordinates. Move the simulated gripper along X, Y and Z, then switch to **6 joints** to see how the same FAIRINO FR5 arm reaches and rotates. Use the language menu to switch between English and 简体中文.
 
@@ -26,6 +26,6 @@ Challenges require a successful replay. Use **Program → Save file** before lea
 
 ## Project files
 
-Serve the collection from its root over HTTP and open `/beginner-3axis/`. The shared BNTA logo lives in `../assets/`. The Six Axis Agent also imports this folder’s `fr5/rig.mjs`, `challenge-kinematics.mjs` and Three.js files. Keep these paths together.
+Serve the collection from its root over HTTP and open `/robot-arm-lab/`. The shared BNTA logo lives in `../assets/`. The Six Axis Agent also imports this folder’s `fr5/rig.mjs`, `challenge-kinematics.mjs` and Three.js files. Keep these paths together.
 
 [Robot Lab](https://github.com/zhinii/bnta-robotics) was developed by Christopher Hansen. This edition adapts the student challenge workspace from [revision 2b769bb](https://github.com/zhinii/bnta-robotics/tree/2b769bbb7feb566575e52f1a0097e927cfd04722/beginner-3axis). See the [original software license](LICENSE), [Three.js license](vendor/three/LICENSE), [meshoptimizer license](vendor/three/examples/jsm/libs/MESHOPT-LICENSE.md) and [FR5 mesh provenance](assets/challenge-fr5/PROVENANCE.json).

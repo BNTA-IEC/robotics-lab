@@ -1,4 +1,4 @@
-# Six Axis Agent · 六轴机械臂助手
+# <img src="../assets/bnta-tree.png" width="40" alt="BNTA"> Six Axis Agent · 六轴机械臂助手
 
 [Open the lab](https://bnta-iec.github.io/robotics-lab/six-axis-agent/?lang=en) · [中文入口](https://bnta-iec.github.io/robotics-lab/six-axis-agent/?lang=zh)
 
