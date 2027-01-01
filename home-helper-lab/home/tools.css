@@ -1,0 +1,69 @@
+/* Let the full control panel scroll when space is tight. */
+.tool-offset{display:flex;align-items:baseline;gap:3px 12px;flex-wrap:wrap;font-size:13px;line-height:1.35;color:#264958;padding:8px 10px;background:#e8f3f0;border-radius:8px}
+.tool-offset:empty{padding:0}
+.tool-offset b{color:#126a63}
+.tool-offset small{display:block;width:100%;color:#4a646d;font-size:12px}
+@media(max-width:760px),(max-height:560px){
+ .tool-offset{font-size:12px;line-height:1.18;padding:4px 6px;gap:2px 7px}
+ .tool-offset small{font-size:11px}
+}
+body[data-design=true] #panel.design-plan-panel{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#panel.design-plan-panel>*{flex-shrink:0}
+#chooseEffector{
+ display:flex;align-items:center;width:100%;gap:10px;min-height:58px;
+ text-align:left;padding:6px 10px;background:white;border:1px solid #9cbdb9;
+ box-shadow:0 1px 2px #103d3812
+}
+#chooseEffector:hover,#chooseEffector:focus-visible{background:#f0faf7;border-color:#147d74}
+#chooseEffector svg{width:40px;height:40px;flex:none;background:#eaf4f2;border-radius:6px;padding:3px}
+#chooseEffector small,.pick-heading small{display:block;color:#126960;font-size:12px;line-height:1.4}
+#chooseEffector strong{display:block;font-size:15px}
+#chooseEffector .tool-change{margin-left:auto;color:#116961;font-size:13px}
+.tool-dialog{box-sizing:border-box;background:#f9fcfb;color:#203d4c;width:min(710px,96vw);max-height:94dvh;overflow:auto;border:0;padding:22px;border-radius:16px;box-shadow:0 24px 80px #081f3540;overscroll-behavior:contain}
+.tool-dialog::backdrop{background:rgb(13 31 44 / 52%)}
+.tool-dialog .pick-heading,.tool-dialog .pick-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tool-dialog h2{margin:3px 0;font-size:23px;line-height:1.2}
+.tool-dialog .pick-heading button{font-size:24px;padding:0;width:38px;flex-shrink:0}
+.tool-dialog p{font-size:15px;line-height:1.45;margin:10px 0 16px}
+.tool-dialog .tool-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tool-dialog .tool-choices label{position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center;background:#fff;border-radius:12px;border:2px solid #d0dfdf;padding:10px 11px 14px;font-weight:400;color:#395663;font-size:14px;line-height:1.35;gap:8px}
+.tool-dialog label:has(:checked){background:#e7f6f2;border-color:#0e756c}
+.tool-dialog label:has(:focus-visible){outline:3px solid #3471c0;outline-offset:2px}
+.tool-dialog label input[type=radio]{position:absolute;top:11px;right:11px;margin:0;accent-color:#0d756b;width:18px;height:18px}
+.tool-dialog svg{flex:none;width:86px;height:86px;margin-top:6px}
+.tool-dialog .tool-choices strong{display:block;color:#173947;font-size:16px}
+.tool-dialog .tool-choices b{display:block;color:#0e6b62;font-size:13px;margin:3px 0 8px}
+.tool-dialog .pick-footer{justify-content:flex-end;margin-top:18px}
+.seal-warning,.tool-dialog .seal-warning{margin:6px 0 0;font-size:13px;line-height:1.3;color:#844408;background:#fff2da;padding:8px;border-radius:6px}
+@media (max-width:660px),(max-height:500px){
+ .tool-dialog{padding:14px;max-width:96vw}
+ .tool-dialog h2{font-size:19px}
+ .tool-dialog p{font-size:14px;margin:6px 0 10px}
+ .tool-dialog .tool-choices{grid-template-columns:1fr;gap:6px}
+ .tool-dialog .tool-choices label{flex-direction:row;padding:8px 30px 8px 6px;font-size:13px}
+ .tool-dialog .tool-choices label input[type=radio]{right:7px}
+ .tool-dialog svg{width:54px;height:54px;margin:0}
+ .tool-dialog .tool-choices b{margin:2px 0}
+ .tool-dialog .pick-footer{margin-top:10px;flex-wrap:wrap}
+}
+@media (max-width:1000px),(max-height:750px){
+ body[data-design=true] #panel.design-plan-panel{gap:6px}
+ #chooseEffector{min-height:38px;padding:3px 7px;gap:6px}
+ #chooseEffector svg{width:30px;height:30px}
+ #chooseEffector small,#chooseEffector strong{display:inline;font-size:13px}
+ #chooseEffector small{margin-right:6px;font-size:12px}
+}
+@media (max-width:760px){
+ body[data-design=true] #panel.design-plan-panel{height:clamp(135px,calc(100dvh - 390px),370px);min-height:0}
+}
+@media (max-width:760px) and (max-height:735px){
+ body[data-design=true] #panel.design-plan-panel{gap:5px;padding:6px 10px}
+ body[data-design=true] #panel .design-task-heading{display:none}
+ body[data-design=true] .arm-diagram-hint{display:none}
+}
+@media (max-width:760px) and (max-height:530px){
+ body[data-design=true] main{display:grid;grid-template-columns:minmax(0,42%) minmax(0,58%);grid-template-rows:minmax(0,1fr)}
+ body[data-design=true] #panel.design-plan-panel{height:auto;grid-area:1/1}
+ body[data-design=true] #workspace{grid-area:1/2}
+ .tool-offset small{display:none}
+}

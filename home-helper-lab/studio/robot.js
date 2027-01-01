@@ -1,4 +1,4 @@
-import {createGripperVisual} from './gripper.js?v=home-grip-audit-1';
+import {createGripperVisual} from './gripper.js?v=home-tools-2';
 import * as THREE from '../vendor/three.module.js';
 
 const DEG = Math.PI / 180;
@@ -254,7 +254,7 @@ export function createRobot(input, handMesh) {
   }
   if(design.joints.length){const mount=add(new THREE.BoxGeometry(32, 3, 20), materials.steel, parent, [0, -1.5, 0]);mount.name='Tool mounting plate';}
   const handFrame = new THREE.Group(); handFrame.rotation.x = -Math.PI / 2; parent.add(handFrame);
-  const gripper=handMesh?.gripper&&design.joints.length?createGripperVisual():null;
+  const gripper=handMesh?.gripper&&design.joints.length?createGripperVisual(handMesh):null;
   if(gripper)handFrame.add(gripper.group);
   if (design.joints.length && !handMesh?.gripper && handMesh?.positions?.length && handMesh?.indices?.length) {
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(handMesh.positions, 3)); geometry.setIndex(new THREE.BufferAttribute(handMesh.indices, 1)); geometry.computeVertexNormals();

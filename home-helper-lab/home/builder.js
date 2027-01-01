@@ -130,7 +130,7 @@ function renderArm(container, options) {
   const {design} = options, index = clampIndex(options.selectedJoint,design.joints.length);
   const joint = design.joints[index];
   container.innerHTML = `<div class="builder-arm builder-content">
-    ${joint ? selection('link',index,design.joints.length,`Link ${index + 1}`) : '<div class="empty-arm-guide"><strong>Your base is ready.</strong><p>Add a link, choose how its joint moves, then adjust its length and angle.</p><span>The gripper attaches to the end of your arm.</span></div>'}
+    ${joint ? selection('link',index,design.joints.length,`Link ${index + 1}`) : '<div class="empty-arm-guide"><strong>Your base is ready.</strong><p>Build one link at a time or try an arm with a shoulder, elbow and wrist.</p><span>Your tool attaches to the last link.</span></div>'}
     ${joint ? `<div class="choice-row three movement-choices" role="group" aria-label="Joint movement">${movements.map(([axis,name]) => `<button type="button" data-axis="${axis}" class="${joint.axis === axis ? 'active' : ''}" aria-pressed="${joint.axis === axis}">${name}</button>`).join('')}</div>
     <div class="smallgrid builder-sliders">
       ${numberField('length','Length',joint.length,10,220,'cm',true)}
@@ -138,7 +138,7 @@ function renderArm(container, options) {
     </div>` : ''}
     <div class="builder-actions choice-row three">
       <button type="button" data-action="add-link" class="${!joint?'primary':''}">${joint?'Add link':'Add first link'}</button>
-      <button type="button" data-action="delete-link" class="danger" ${joint ? '' : 'disabled'}>Delete link</button>
+      ${joint ? '<button type="button" data-action="delete-link" class="danger">Delete link</button>' : '<button type="button" data-action="try-three-links">Try 3 links</button>'}
       <button type="button" data-action="undo" ${options.canUndo ? '' : 'disabled'}>Undo</button>
     </div>${feedback(armGuidance(design.joints))}
   </div>`;
@@ -148,13 +148,19 @@ function renderArm(container, options) {
     options.onChange(current => current.joints.push(newBuilderJoint(nextIndex)));
     options.onSelect?.('joint',nextIndex);options.onFocus?.('robot');
   };
+  container.querySelector('[data-action="undo"]').onclick = () => options.onUndo?.();
+  if (!joint) {
+    container.querySelector('[data-action="try-three-links"]').onclick = () => {
+      options.onChange(current => current.joints.push(...[0,1,2].map(newBuilderJoint)));
+      options.onSelect?.('joint',0);
+      options.onFocus?.('robot');
+    };
+    return;
+  }
   container.querySelector('[data-action="delete-link"]').onclick = () => {
-    if (!joint) return;
     options.onChange(current => current.joints.splice(index,1));
     options.onSelect?.('joint',Math.max(0,index - 1));
   };
-  container.querySelector('[data-action="undo"]').onclick = () => options.onUndo?.();
-  if (!joint) return;
   container.querySelectorAll('[data-axis]').forEach(button => {
     button.onclick = () => options.onChange(current => {current.joints[index].axis = button.dataset.axis;});
   });

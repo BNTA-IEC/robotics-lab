@@ -1,5 +1,5 @@
-import {GRIPPER_TYPE,gripState,isGripper} from '../studio/gripper.js?v=home-grip-audit-1';
-import {normalizeDesignPlan} from './design-plan.js?v=home-grip-audit-1';
+import {GRIPPER_TYPE,gripState,isGripper} from '../studio/gripper.js?v=home-tools-2';
+import {normalizeDesignPlan} from './design-plan.js?v=home-tools-2';
 import {createPlan,normalizePlan} from './planning.js';
 import {matchingToolChoice} from './tool-choices.js';
 import {normalizeDiscovery,selectedTaskIndices} from './lesson.js';
@@ -64,7 +64,7 @@ function design(value) {
       rotation:vector(p.rotation, `${name}: rotation`, [[-180,180],[-180,180],[-180,180]])};
   });
   uniqueIds(joints, 'Links'); uniqueIds(parts, 'Shapes');
-  if(value.tool!==undefined&&value.tool!==GRIPPER_TYPE)fail('Unknown robot gripper.');
+  if(value.tool!==undefined&&!isGripper(value))fail('Unknown robot end effector.');
   return {base:base(value.base), joints, parts,...(value.tool?{tool:value.tool}:{})};
 }
 function pose(value, robot, name = 'Recorded position') {

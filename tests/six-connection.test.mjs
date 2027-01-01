@@ -5,6 +5,18 @@ import {askAgent,RELAY} from '../six-axis-agent/agent.mjs';
 import {initializeConnection} from '../six-axis-agent/connection.mjs';
 
 const check={question:'connection_check',language:'en',history:[],scene:{objects:[]},retryTransport:false};
+test('questions with an explicit no-movement instruction bypass object selection and discard actions',async()=>{
+  const scene={objects:[{id:'book'},{id:'notebook'}]};
+  for(const [language,question] of [['en','Why is a cup harder to grip than a book? Do not move.'],['zh','为什么杯子比书更难抓取？不要移动。']]){
+    const request={...check,scene,language,question};
+    const result=await askAgent({hosted:true},request,undefined,async()=>Response.json({
+      choices:[{message:{content:JSON.stringify({reply:'Explanation',actions:[{type:'wave'}]})}}]
+    }));
+    assert.equal(result.reply,'Explanation');
+    assert.deepEqual(result.actions,[]);
+    assert.deepEqual((await askAgent({local:true},request)).actions,[]);
+  }
+});
 test('only IEC Pages connects automatically',()=>{
   assert.equal(deploymentMode('https://bnta-iec.github.io'),'hosted');
   for (const origin of ['https://fork.github.io','http://127.0.0.1:4226','https://bnta-iec.github.io.example.com','http://bnta-iec.github.io','null',undefined])

@@ -1,6 +1,6 @@
-import {forwardKinematics,getBaseProfile} from '../studio/robot.js?v=home-grip-audit-1';
+import {forwardKinematics,getBaseProfile} from '../studio/robot.js?v=home-tools-2';
 import {Quaternion,Vector3} from '../vendor/three.module.js';
-import {gripperBoxes} from '../studio/gripper.js?v=home-grip-audit-1';
+import {toolBoxes,toolProfile} from '../studio/gripper.js?v=home-tools-2';
 
 const W=600,H=330,DEG=Math.PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const copy=value=>structuredClone(value),round=value=>Math.round(value*10)/10;
@@ -44,11 +44,12 @@ export function armDiagramGeometry(design,{view='side',frame=null,context=null}=
  const root=[0,profile.rootHeight,0],baseWorld=view==='top'?[[-profile.halfX,0,profile.halfZ],[profile.halfX,0,-profile.halfZ]]:[[0,0,profile.halfZ],[0,profile.rootHeight,-profile.halfZ]];
  const q=new Quaternion(...fk.handPose.quaternion),origin=new Vector3(...fk.tip);
  const transform=p=>new Vector3(...p).applyQuaternion(q).add(origin).toArray();
- const toolLines=design.joints.length?gripperBoxes().map(b=>boxVertices(b.position,b.size).map(transform)):[];
+ const toolLines=design.joints.length?toolBoxes(design).map(b=>boxVertices(b.position,b.size).map(transform)):[];
  const reference=taskReferenceGeometry(context),projected=[...nodes,...baseWorld,...toolLines.flat(),...reference.flatMap(r=>r.vertices)].map(p=>point(p,view));
  if(!frame){const xs=projected.map(p=>p[0]),ys=projected.map(p=>p[1]),minX=Math.min(-40,...xs),maxX=Math.max(60,...xs),minY=Math.min(-40,...ys),maxY=Math.max(10,...ys);const unit=Math.min((W-150)/Math.max(100,maxX-minX),(H-150)/Math.max(100,maxY-minY));frame={scale:unit,offsetX:(W-(maxX+minX)*unit)/2,offsetY:(H-15-(maxY+minY)*unit)/2};}
  const project=p=>{const [x,y]=point(p,view);return [x*frame.scale+frame.offsetX,y*frame.scale+frame.offsetY];};
- return {view,frame,fk,nodes,points:nodes.map(project),root:project(root),base:baseWorld.map(project),toolLines:toolLines.map(line=>{const boundary=hull(line.map(project));return [...boundary,boundary[0]];}),reference:reference.map(r=>({...r,points:r.vertices.map(project)})),context,project};
+ const tcp=design.joints.length?transform(toolProfile(design).centre):null;
+ return {view,frame,fk,nodes,tcp,points:nodes.map(project),root:project(root),base:baseWorld.map(project),toolLines:toolLines.map(line=>{const boundary=hull(line.map(project));return [...boundary,boundary[0]];}),reference:reference.map(r=>({...r,points:r.vertices.map(project)})),context,project};
 }
 /** A top projection cannot determine an upward-vs-downward bend; do not pretend it can. */
 export function diagramCapabilities(design,index,view='side'){
@@ -56,7 +57,7 @@ export function diagramCapabilities(design,index,view='side'){
  const v=sub(g.nodes[index+1],joint.position),perpendicular=sub(v,scale(joint.axis,dot(v,joint.axis))),normal=view==='top'?[0,1,0]:[1,0,0];
  const length=distance(g.points[index],g.points[index+1])>.8;
  const roll=Math.hypot(...perpendicular)<.05,angle=!roll&&Math.abs(dot(joint.axis,normal))>.12;
- let hint='Select a joint. Drag the round handle to turn it; drag the diamond to change length.';
+ let hint='Select a joint. Drag the circle to turn it or the diamond to change length.';
  if(roll)hint='This joint turns the tool. Adjust its angle in the controls and watch the 3D view.';
  else if(!angle)hint=`This joint bends out of this view. Try ${view==='top'?'Side':'Top'} view or use the angle control.`;
  else if(!length)hint='This link points into the page. Change the view or use the length control.';
@@ -105,6 +106,49 @@ function referenceMarkup(g){
  return out+'</g>';
 }
 
+// Keep measurements clear of joints, drag handles and other dimensions.
+// If a projection collapses several links together, the selected one wins.
+function dimensionLabels(g,design,selected,cap){
+ const marks=[...g.points,...g.toolLines.flat(),...g.reference.flatMap(r=>r.points)];
+ const bars=g.points.slice(1).map((end,i)=>[g.points[i],end]);
+ const used=[],labels=[];
+ const mid=(a,b)=>scale(add(a,b),.5);
+ const normal=(a,b)=>{const d=sub(b,a);return scale([-d[1],d[0]],1/(Math.hypot(...d)||1));};
+ if(bars[selected]){
+  const [a,b]=bars[selected],n=normal(a,b);
+  if(cap.angle)marks.push(add(b,scale(n,-29)));
+  if(cap.length)marks.push(add(mid(a,b),scale(n,58)));
+ }
+ for(const i of [selected,...bars.keys()].filter((v,i,a)=>v>=0&&v<bars.length&&a.indexOf(v)===i)){
+  if(bars.length>7&&i!==selected)continue;
+  const [a,b]=bars[i],centre=mid(a,b),n=normal(a,b);
+  for(const offset of [34,-34,49,-49,70,-70,86,-86]){
+   const [x,y]=add(centre,scale(n,offset));
+   if(x<48||x>W-48||y<61||y>H-55||used.some(p=>Math.abs(x-p[0])<83&&Math.abs(y-p[1])<26))continue;
+   if(marks.some(p=>Math.abs(x-p[0])<48&&Math.abs(y-p[1])<24))continue;
+   if(bars.some(([start,end])=>{const d=sub(end,start),t=clamp(dot(sub([x,y],start),d)/(dot(d,d)||1),0,1),p=add(start,scale(d,t));return Math.abs(p[0]-x)<36&&Math.abs(p[1]-y)<16;}))continue;
+   used.push([x,y]);
+   if(Math.abs(offset)>50){
+    const start=add(centre,scale(n,Math.sign(offset)*9));
+    labels.push(`<path d="${path([start,[x,y-Math.sign(y-centre[1])*14]])}" fill="none" stroke="#96adaa" stroke-width="1.25" pointer-events="none"/>`);
+   }
+   labels.push(text(x,y+6,`${round(design.joints[i].length)} cm`,`font-size="18" font-weight="${i===selected?700:500}" paint-order="stroke" stroke="#f9fcfb" stroke-width="5" stroke-linejoin="round" pointer-events="none"`));
+   break;
+  }
+ }
+ return labels.join('');
+
+}
+function alignment(g,design){
+ if(!g.context?.point||!g.tcp)return '';
+ const suction=toolProfile(design).kind==='suction';
+ const delta=sub(g.tcp,g.context.point);
+ const format=x=>Math.round(x*10)/10;
+ const below=delta[1]<0;
+ const horizontal=Math.hypot(delta[0],delta[2]);
+ return `<b>${suction?'Pad':'Grip'} centre</b> <span>${format(horizontal)} cm horizontally from object centre</span><span>${format(Math.abs(delta[1]))===0?'Level with centre':format(Math.abs(delta[1]))+' cm '+(below?'below':'above')+' centre'}</span><small>Example stop · base ${g.context.distance} cm away${suction?' · Aim for a flat face':''}</small>`;
+}
+
 function diagramContents(design,options={}){
  const g=armDiagramGeometry(design,options),selected=clamp(options.selected??0,0,Math.max(0,design.joints.length-1)),cap=diagramCapabilities(design,selected,g.view);let out='';
  out+=`<title>Editable ${g.view==='top'?'top':'side'} view of your robot arm. Dimensions in centimetres.</title>`;
@@ -117,8 +161,9 @@ function diagramContents(design,options={}){
  for(let i=0;i<design.joints.length;i++){
   const line=[g.points[i],g.points[i+1]],active=i===selected;
   out+=`<g role="button" tabindex="0" data-arm-select="${i}" aria-label="Select link ${i+1}, ${round(design.joints[i].length)} centimetres"><path d="${path(line)}" stroke="transparent" stroke-width="28" fill="none"/><path d="${path(line)}" stroke="${active?'#147d74':'#90aaa9'}" stroke-width="${active?12:8}" stroke-linecap="round" fill="none"/></g>`;
-  if(design.joints.length<=7||active){const mid=scale(add(...line),.5),d=sub(line[1],line[0]),n=Math.hypot(...d)||1;out+=text(clamp(mid[0]-d[1]/n*28,45,W-45),clamp(mid[1]+d[0]/n*28+6,50,H-45),`${round(design.joints[i].length)} cm`,`font-weight="${active?700:500}" paint-order="stroke" stroke="#f9fcfb" stroke-width="5" stroke-linejoin="round"`);}
+
  }
+ out+=dimensionLabels(g,design,selected,cap);
  for(const line of g.toolLines)out+=`<path data-arm-gripper d="${path(line)}" stroke="#a57429" stroke-width="2" stroke-linejoin="round" fill="#f4dba8"/>`;
  for(let i=0;i<design.joints.length;i++){const p=g.points[i],active=i===selected;out+=`<g role="button" tabindex="0" data-arm-select="${i}" aria-label="Select joint ${i+1}"><circle cx="${p[0]}" cy="${p[1]}" r="15" fill="${active?'#147d74':'#fff'}" stroke="#147d74" stroke-width="2"/>${text(p[0],p[1]+6,`${i+1}`,`fill="${active?'#fff':'#147d74'}" font-weight="700"`)}</g>`;}
  if(design.joints.length){const start=g.points[selected],end=g.points[selected+1],d=sub(end,start),n=Math.hypot(...d)||1,perp=[-d[1]/n,d[0]/n],mid=scale(add(start,end),.5);
@@ -126,18 +171,22 @@ function diagramContents(design,options={}){
   if(cap.length){const raw=add(mid,scale(perp,58)),h=[clamp(raw[0],20,W-20),clamp(raw[1],48,H-40)];out+=`<g role="slider" tabindex="0" aria-label="Link ${selected+1} length; drag the diamond or use arrow keys" aria-valuemin="10" aria-valuemax="220" aria-valuenow="${round(design.joints[selected].length)}" data-arm-handle="length" data-arm-index="${selected}"><path d="M${h[0]} ${h[1]-12}L${h[0]+12} ${h[1]}L${h[0]} ${h[1]+12}L${h[0]-12} ${h[1]}Z" fill="#fff" stroke="#147d74" stroke-width="2"/></g>`;}
  }
  if(!design.joints.length){out+=`<circle data-arm-mount cx="${g.root[0]}" cy="${g.root[1]}" r="7" fill="#fff" stroke="#147d74" stroke-width="2"/>`;out+=text(clamp(g.root[0],105,W-105),Math.max(54,g.root[1]-24),'Add your first link here','font-size="17"');}
+ if(g.tcp&&g.context?.point){
+  const a=g.project(g.tcp),b=g.project(g.context.point);
+  out+=`<g pointer-events="none" aria-hidden="true"><path d="${path([a,b])}" fill="none" stroke="#217c8b" stroke-width="1.75" stroke-dasharray="4 5"/><circle cx="${a[0]}" cy="${a[1]}" r="5" fill="#147d74" stroke="white" stroke-width="2"/><circle cx="${b[0]}" cy="${b[1]}" r="4" fill="#8d5413" stroke="white" stroke-width="1.5"/></g>`;
+ }
  const ruler=20*g.frame.scale;out+=`<path d="M28 302v6m0-3h${ruler}m0-3v6" stroke="#526f7c" stroke-width="2"/>`+text(28+ruler/2,294,'20 cm','font-size="14"');
  return {contents:out,geometry:g,hint:cap.hint};
 }
 export function armDiagramMarkup(design,options={}){
- const d=diagramContents(design,options);return `<div class="arm-diagram" style="min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px"><svg class="arm-schematic" viewBox="0 0 ${W} ${H}" role="group" aria-label="Editable robot arm diagram" style="width:100%;height:100%;min-height:0;touch-action:none;overflow:visible;user-select:none">${d.contents}</svg><p class="arm-diagram-hint" role="status">${escape(d.hint)}</p></div>`;
+ const d=diagramContents(design,options);return `<div class="arm-diagram" style="min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:4px"><div class="tool-offset">${alignment(d.geometry,design)}</div><svg class="arm-schematic" viewBox="0 0 ${W} ${H}" role="group" aria-label="Editable robot arm diagram" style="width:100%;height:100%;min-height:0;touch-action:none;overflow:visible;user-select:none">${d.contents}</svg><p class="arm-diagram-hint" role="status">${escape(d.hint)}</p></div>`;
 }
 /** Events stay on the SVG root, so live redraws retain pointer capture. */
 export function bindArmDiagram(container,options){
  let design=copy(options.design),view=options.view==='top'?'top':'side',selected=options.selected??0,context=options.context||null,drag=null,disposed=false;
  const svg=container.querySelector('.arm-schematic'),hint=container.querySelector('.arm-diagram-hint');if(!svg)throw Error('The arm diagram SVG is missing.');
  const tell=message=>{if(hint)hint.textContent=message;options.onHint?.(message);};
- const redraw=()=>{const d=diagramContents(design,{view,selected,context,frame:drag?.frame});svg.innerHTML=d.contents;if(hint&&!drag)hint.textContent=d.hint;};
+ const redraw=()=>{const d=diagramContents(design,{view,selected,context,frame:drag?.frame});svg.innerHTML=d.contents;const offset=container.querySelector('.tool-offset');if(offset)offset.innerHTML=alignment(d.geometry,design);if(hint&&!drag)hint.textContent=d.hint;};
  const svgPoint=event=>{const matrix=svg.getScreenCTM();if(!matrix)return null;const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());return [p.x,p.y];};
  const select=event=>{const control=event.target.closest?.('[data-arm-select]');if(!control||!svg.contains(control))return false;selected=+control.dataset.armSelect;redraw();options.onSelect?.(selected);return true;};
  const down=event=>{if(event.button!==0)return;const handle=event.target.closest?.('[data-arm-handle]');if(!handle){select(event);return;}const p=svgPoint(event);if(!p)return;event.preventDefault();const index=+handle.dataset.armIndex,key=handle.dataset.armHandle,g=armDiagramGeometry(design,{view,context});drag={pointerId:event.pointerId,index,key,initial:copy(design),frame:g.frame,start:p,end:g.points[index+1],last:design.joints[index][key]};svg.setPointerCapture(event.pointerId);};

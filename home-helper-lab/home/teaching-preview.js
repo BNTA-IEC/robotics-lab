@@ -1,5 +1,5 @@
-import {gripCandidate,gripState} from '../studio/gripper.js?v=home-grip-audit-1';
-import {createHomeSimulation,advanceHomeSimulation,homeMoveDuration,interpolateHomePose,validateHomePose,validateHomeMotion,taskColliders,failureMessage,RELEASE_SETTLE_SECONDS} from './engine.js?v=home-grip-audit-1';
+import {gripState,toolProfile} from '../studio/gripper.js?v=home-tools-2';
+import {createHomeSimulation,advanceHomeSimulation,homeMoveDuration,interpolateHomePose,validateHomePose,validateHomeMotion,taskColliders,failureMessage,RELEASE_SETTLE_SECONDS} from './engine.js?v=home-tools-2';
 import {HOME_COLLIDERS,FLOOR_REGIONS} from './world-data.js';
 
 const copy=structuredClone,DT=1/120;
@@ -66,10 +66,22 @@ export function createTeachingPreview({design,handMesh,task,startPose,completedO
   },
   get pose(){return copy(pose);},
   get status(){
-   const m=simulation.metrics,candidate=gripCandidate(simulation.handPose,simulation.objectPose,simulation.objectPoints),canGrip=!m.grasped&&gripState(pose)==='open'&&candidate.valid;
-   const label=task.scenario.objectLabel||task.id;
+   const m=simulation.metrics,candidate=simulation.gripCandidate(),canGrip=!m.grasped&&gripState(pose)==='open'&&candidate.valid;
+   const label=task.scenario.objectLabel||task.id,suction=toolProfile(m.tool).kind==='suction';
+   const ready=suction?`Ready to lift ${label} · switch suction on`:`Ready to grip ${label} · press Close`;
+   const empty=suction?'No seal · switch suction off and reposition':'Gripper empty · open and move closer';
+   const approach=`${suction?'Suction off':'Gripper open'} · ${candidate.message||'move around the object'}`;
+   // A brush against a handle or rim does not mean a pickup has occurred.
+   const justReleased=points.length>0&&gripState(points.at(-2)??start)==='closed'&&gripState(pose)==='open'&&m.engaged;
+   let message=approach;
+   if(fault)message=`Point ${fault.index+1} is blocked. Adjust a joint or the base to correct it. ${fault.message}`;
+   else if(m.grasped)message=`Holding ${label}${m.gripAssisted?' · grip assist':''}`;
+   else if(m.success)message=`${label} landed on the destination · test to finish`;
+   else if(justReleased)message=`${label} released · move clear and check the placement`;
+   else if(canGrip)message=ready;
+   else if(gripState(pose)==='closed')message=empty;
    return {objectPose:copy(simulation.objectPose),grasped:m.grasped,gripperGap:m.gripperGap,gripperCenter:m.gripperCenter,assisted:m.gripAssisted,ready:canGrip,fault:fault?{...fault}:null,
-    message:fault?`Point ${fault.index+1} is blocked. Adjust a joint or the base to correct it. ${fault.message}`:m.grasped?`Holding ${label}${m.gripAssisted?' · grip assist':''}`:canGrip?`Ready to grip ${label} · press Close`:gripState(pose)==='closed'?'Gripper empty · open and move closer':m.engaged?(m.destinationSupported?`${label} landed on the destination · test to finish`:`${label} released · pick up again if it missed`):`Gripper open · ${candidate.message||'move around the object'}`};
+    message};
   },
   dispose(){if(!disposed){simulation.dispose();disposed=true;}}
  };

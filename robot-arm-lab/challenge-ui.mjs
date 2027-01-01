@@ -1,6 +1,7 @@
-import { ChallengeController, initialWorld, armById, pose, limits, validJoints, clone, gripPoint, upgradeHandoffSteps } from './challenge-model.mjs?v=fr5-responsive-1';
+import { ChallengeController, armById, pose, limits, validJoints, clone, gripPoint } from './challenge-model.mjs?v=fr5-responsive-1';
+import {readProgram} from './challenge-program.mjs';
 import { createChallengeScene } from './challenge-scene.mjs?v=fr5-responsive-1';
-import { text, words } from './challenge-i18n.mjs?v=fr5-responsive-1';
+import { text, words } from './challenge-i18n.mjs?v=arm-audit-1';
 import { CHALLENGE_PROFILE } from './challenge-fr5.mjs?v=fr5-responsive-1';
 import {loadFR5} from './challenge-fr5-scene.mjs?v=fr5-responsive-1';
 
@@ -19,14 +20,36 @@ const touchNumbers=window.matchMedia?window.matchMedia('(pointer: coarse)').matc
 // Every challenge is selectable; completion still requires a verified replay.
 const t=(key,vars)=>text(language,key,vars),arm=()=>armById(controller.world,selected);
 const programSlot=(mode,axes)=>mode==='explore'?'explore'+axes:mode;
-function validSteps(mode,steps,axes=6){
-  if(!Array.isArray(steps)||steps.length>100)return false;const world=initialWorld(mode,axes);
-  return steps.every(s=>s&&['move','open','close'].includes(s.type)&&armById(world,s.arm)&&
-    (s.type!=='move'||(validJoints(armById(world,s.arm),s.q)&&['xyz','joints'].includes(s.kind))));
-}
 controller=new ChallengeController('explore',changed,exploreAxes);
 controller.program=clone(programs[programSlot(controller.world.mode,controller.world.arms[0].axes)]);
 function rememberProgram(){programs[programSlot(controller.world.mode,controller.world.arms[0].axes)]=clone(controller.program);}
+// Each activity has its own program. Saving one must not mark the others saved.
+const savedPrograms=new Map();
+const currentSlot=()=>programSlot(controller.world.mode,controller.world.arms[0].axes);
+function markProgramSaved(){savedPrograms.set(currentSlot(),JSON.stringify(controller.program));}
+window.addEventListener('beforeunload',event=>{
+  const active=currentSlot();
+  const unsaved=Object.keys(programs).some(key=>{
+    const steps=key===active?controller.program:programs[key];
+    return steps.length>0 && savedPrograms.get(key)!==JSON.stringify(steps);
+  });
+  if(unsaved){event.preventDefault();event.returnValue=true;}
+});
+function confirmReplacement(action, mode=controller.world.mode, axes=arm().axes){
+  const slot=programSlot(mode,axes);
+  const steps=slot===programSlot(controller.world.mode,arm().axes)?controller.program:programs[slot];
+  if(!steps.length)return true;
+  const dialog=$('program-confirm');
+  const label=t(mode)+(mode==='explore'?' · '+t(axes===3?'threeAxes':'sixAxes'):'');
+  $('confirm-title').textContent=t('confirm'+action);
+  $('confirm-effect').textContent=t('removeSteps',{name:label,count:steps.length});
+  $('replace-program').textContent=t('accept'+action);
+  dialog.returnValue='keep';
+  return new Promise(resolve=>{
+    dialog.addEventListener('close',()=>resolve(dialog.returnValue==='replace'),{once:true});
+    dialog.showModal();
+  });
+}
 function say(key,vars={},error=false){message={key,vars,error};render();}
 function report(result){if(result?.error){say(result.index===undefined?result.error:'programError',result.index===undefined?{}:{step:result.index+1,reason:result.error},true);return false;}return true;}
 function changed(){
@@ -39,7 +62,7 @@ function changed(){
   lastComplete=controller.complete;render();
 }
 function syncDraft(){draft=[...arm().q];coordinateTarget=null;xyzReference=[...draft];xyzSeed=[...draft];controlMode=arm().axes===3?'xyz':'joints';buildInputs();preview();}
-function selectMode(mode,axes=exploreAxes){if(isBusy()){say('busy',{},true);return false;}rememberProgram();pending=null;recording=false;selected='A';introVisible=true;taskOpen=false;expandedStep=null;if(mode==='explore')exploreAxes=axes;controller.selectMode(mode,axes);controller.program=clone(programs[programSlot(mode,axes)]);tab='controls';lastProgramKey='';syncDraft();say(mode==='explore'?'ready':'challengeReady');$('panel-scroll').scrollTop=0;rememberProgram();return true;}
+function selectMode(mode,axes=exploreAxes){if(isBusy()){say('busy',{},true);return false;}rememberProgram();pending=null;recording=false;selected='A';introVisible=true;taskOpen=false;expandedStep=null;if(mode==='explore')exploreAxes=axes;controller.selectMode(mode,axes);controller.program=clone(programs[programSlot(mode,axes)]);tab='controls';lastProgramKey='';syncDraft();say(mode==='explore'?(axes===3?'ready':'readyJoints'):'challengeReady');$('panel-scroll').scrollTop=0;rememberProgram();return true;}
 function selectTab(next){tab=next;render();$('panel-scroll').scrollTop=0;}
 function selectControlMode(next){controlMode=next;if(!draft||!validJoints(arm(),draft))draft=[...arm().q];coordinateTarget=next==='xyz'?pose(arm(),draft).tip:null;xyzReference=[...draft];xyzSeed=[...draft];buildInputs();preview();}
 function selectExploreRobot(axes){if(![3,6].includes(axes))return say('command',{},true);if(controller.world.mode==='explore'&&arm().axes===axes)return;if(selectMode('explore',axes))say('robotChanged',{axes});}
@@ -112,11 +135,11 @@ async function execute(type){
  try{const prepared=await planner.request({type:'execute',world:controller.world,step});if(serial!==actionSerial)return;planningAction=false;pending=prepared.operation.error?null:clone(step);const r=controller.executePrepared(step,prepared);if(r.error)pending=null;else{if(type==='move')introVisible=false;taskOpen=false;}report(r);render();}
  catch(error){if(serial!==actionSerial||error.name==='AbortError')return;planningAction=false;plannerFailed=true;say('plannerUnavailable',{},true);}
 }
-function addStep(type){if(isBusy())return say('busy',{},true);const step={type,arm:selected};if(type==='move'){if(!moveReady())return say(previewBusy?'checkingPath':previewError||'limits',{},true);Object.assign(step,{q:[...draft],kind:controlMode});}if(type==='handoff')return say('handoffSteps',{},true);if(report(controller.add(step))){rememberProgram();say('programAdded');}}
-function setRecording(on){
+function addStep(type){if(isBusy())return say('busy',{},true);const step={type,arm:selected};if(type==='move'){if(!moveReady())return say(previewBusy?'checkingPath':previewError||'limits',{},true);Object.assign(step,{q:[...draft],kind:controlMode});}if(type==='handoff')return say('handoffSteps',{},true);const result=controller.add(step);if(result.error==='program')return say('programFull',{},true);if(report(result)){rememberProgram();say('programAdded');}}
+async function setRecording(on){
   if(isBusy())return say('busy',{},true);
   if(on===recording)return;
-  if(on){pending=null;controller.program=[];introVisible=true;taskOpen=false;controller.reset();syncDraft();}
+  if(on){if(!await confirmReplacement('Record'))return;pending=null;controller.program=[];introVisible=true;taskOpen=false;controller.reset();syncDraft();}
   recording=on;tab=on?'controls':'program';expandedStep=null;rememberProgram();say(on?'recordOn':'recordOff');
 }
 async function startProgram(){tab='program';if(isBusy())return say('busy',{},true);if(plannerFailed)return say('plannerUnavailable',{},true);cancelPlanning();pending=null;recording=false;controller.clearMetrics();planningAction=true;const serial=++actionSerial;say('checkingProgram');
@@ -199,16 +222,30 @@ function renderProgram(){
     const actions=document.createElement('div');actions.className='step-actions';for(const [kind,label]of [['show',t('show')],['up','↑'],['down','↓'],['delete','×']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.title=t(kind==='delete'?'remove':kind);b.setAttribute('aria-label',b.title+' '+(i+1));b.disabled=isBusy()||(kind==='up'&&i===0)||(kind==='down'&&i===controller.program.length-1)||(kind==='show'&&!step.q);b.onclick=()=>{if(kind==='show'){introVisible=false;taskOpen=false;selected=step.arm;draft=[...step.q];controlMode=arm().axes===3||step.kind==='xyz'?'xyz':'joints';coordinateTarget=controlMode==='xyz'?pose(arm(),draft).tip:null;xyzReference=[...draft];xyzSeed=[...draft];tab='controls';buildInputs();preview();}else{expandedStep=null;controller.edit(i,kind);rememberProgram();}};actions.append(b);}details.append(actions);li.append(details);return li;
   }));if(!controller.program.length){const p=document.createElement('p');p.className='empty-program';p.textContent=t('emptyProgram');$('steps').append(p);}
 }
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>selectMode(b.dataset.mode));document.querySelectorAll('[data-arm]').forEach(b=>b.onclick=()=>selectArm(b.dataset.arm));document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>selectTab(b.dataset.tab));
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(controller.world.mode!==b.dataset.mode)selectMode(b.dataset.mode);});document.querySelectorAll('[data-arm]').forEach(b=>b.onclick=()=>{if(selected!==b.dataset.arm)selectArm(b.dataset.arm);});document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>selectTab(b.dataset.tab));
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>execute(b.dataset.action));
 document.querySelectorAll('[data-robot-axes]').forEach(b=>b.onclick=()=>selectExploreRobot(Number(b.dataset.robotAxes)));
 $('task-toggle').onclick=()=>{taskOpen=!taskOpen;render();};$('show-program').onclick=()=>selectTab('program');
 $('language').onchange=()=>{language=$('language').value;rememberProgram();render();};$('move').onclick=()=>execute('move');$('add-move').onclick=()=>addStep('move');$('append').onclick=()=>addStep($('append-action').value);
 document.querySelectorAll('[data-control]').forEach(b=>b.onclick=()=>selectControlMode(b.dataset.control));
-$('record').onclick=()=>setRecording(!recording);$('stop').onclick=stop;$('reset').onclick=reset;$('restart').onclick=reset;$('home').onclick=()=>view.home();$('run').onclick=startProgram;$('pause').onclick=()=>controller.pause();$('clear').onclick=()=>{if(isBusy())return;controller.program=[];controller.clearMetrics();recording=false;rememberProgram();say('clearDone');};
+$('record').onclick=()=>setRecording(!recording);$('stop').onclick=stop;$('reset').onclick=reset;$('restart').onclick=reset;$('home').onclick=()=>view.home();$('run').onclick=startProgram;$('pause').onclick=()=>controller.pause();$('clear').onclick=async()=>{if(isBusy()||!await confirmReplacement('Clear'))return;controller.program=[];controller.clearMetrics();recording=false;expandedStep=null;rememberProgram();say('clearDone');};
 $('next').onclick=()=>{if(!controller.complete)return say('replayRequired',{},true);controller.world.mode==='hard'?reset():selectMode(modes[modes.indexOf(controller.world.mode)+1]);};
-$('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:2,profile:CHALLENGE_PROFILE,mode:controller.world.mode,...(controller.world.mode==='explore'?{axes:arm().axes}:{}),steps:controller.program,replay:controller.metrics},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='robot-challenge-'+controller.world.mode+(controller.world.mode==='explore'?'-'+arm().axes+'axis':'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('saved');};
-$('import').onclick=()=>$('file').click();$('file').onchange=async()=>{try{const file=$('file').files[0];if(!file)return;if(file.size>100000)throw Error();const data=JSON.parse(await file.text());const axes=data.axes??6;if(data.mode==='explore'&&![3,6].includes(axes))throw Error();data.steps=upgradeHandoffSteps(data.mode,data.steps);if(data.version!==2||data.profile!==CHALLENGE_PROFILE||!modes.includes(data.mode)||!validSteps(data.mode,data.steps,axes)||isBusy())throw Error();if(!selectMode(data.mode,axes))return;controller.program=clone(data.steps);rememberProgram();tab='program';say('loaded');}catch{say('invalidFile',{},true);}finally{$('file').value='';}};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:2,profile:CHALLENGE_PROFILE,mode:controller.world.mode,...(controller.world.mode==='explore'?{axes:arm().axes}:{}),steps:controller.program,replay:controller.metrics},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='robot-challenge-'+controller.world.mode+(controller.world.mode==='explore'?'-'+arm().axes+'axis':'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);markProgramSaved();say('saved');};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];
+  $('file').value='';
+  if(!file)return;
+  let data;
+  try{
+    if(file.size>100000)throw Error('invalidFile');
+    data=readProgram(await file.text());
+  }catch{return say('invalidFile',{},true);}
+  if(isBusy())return say('busy',{},true);
+  if(!await confirmReplacement('Import',data.mode,data.axes))return;
+  if(!selectMode(data.mode,data.axes))return;
+  controller.program=data.steps;rememberProgram();markProgramSaved();tab='program';say('loaded');
+};
 function fit(){document.documentElement.style.setProperty('--height',(window.visualViewport?.height||innerHeight)+'px');}
 window.visualViewport?.addEventListener('resize',fit);window.addEventListener('resize',fit);
 numberPad=createNumberPad({host:$('number-editor'),t,onInput:applyPadValues,onClose:finishNumberPad});

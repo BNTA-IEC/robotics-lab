@@ -1,8 +1,8 @@
-import {gripState} from '../studio/gripper.js?v=home-grip-audit-1';
+import {gripState,gripperMesh,isGripper,toolProfile} from '../studio/gripper.js?v=home-tools-2';
 import {placementRegion} from './placement-region.js?v=home-placement-1';
 import RAPIER from '../vendor/rapier.mjs';
-import {TaskSimulation, initPhysics} from '../studio/simulation.js?v=home-grip-audit-1';
-import {forwardKinematics, getBaseProfile} from '../studio/robot.js?v=home-grip-audit-1';
+import {TaskSimulation, initPhysics} from '../studio/simulation.js?v=home-tools-2';
+import {forwardKinematics, getBaseProfile} from '../studio/robot.js?v=home-tools-2';
 import {HOME_TASKS, FLOOR_REGIONS, HOME_COLLIDERS} from './world-data.js';
 import {createWaterState, advanceWaterState} from './water.js';
 
@@ -243,7 +243,7 @@ export function failureMessage(metrics, task, event) {
   if (task.scenario?.objective === 'door') return metrics.message || 'Push the door open, then move your tool clear.';
   if (!metrics.engaged) return 'The tool did not touch the object. Move closer and adjust its approach.';
   if (task.scenario?.objective === 'water') return metrics.message || 'Fill the can, water the planter, then return the can to its stand.';
-  if (metrics.grasped) return 'Open the gripper to release the object, then move the tool clear.';
+  if (metrics.grasped) return toolProfile(metrics.tool).kind==='suction'?'Switch suction off to release the object, then move the tool clear.':'Open the gripper to release the object, then move the tool clear.';
   if (metrics.touchingHand || metrics.touchingRobot) return 'Move the tool away after placing the object.';
   if (!metrics.destinationSupported) return 'The object did not land on its destination. Move it above the marked surface and release again.';
   if (metrics.tilted) return task.id==='bin'?'Stand the bin upright before finishing.':'Set the pot upright on the shelf before finishing.';
@@ -258,6 +258,7 @@ export function homeMoveDuration(from,to,duration=1){
  return Math.max(.1,duration,distance/70,turn/60,jointTurn/45);
 }
 export function createHomeSimulation({design,handMesh,task,startPose,completedObjects={},colliders=HOME_COLLIDERS,onEvent=()=>{}}){
+ if(isGripper(design)&&handMesh?.gripper&&handMesh.tool!==design.tool)handMesh=gripperMesh(design);
  const initialObject=taskObjectState(task,completedObjects);
  const region=placementRegion(task,colliders);
  const scenario={...task.scenario,allowGravityRelease:true,contactTolerance:.2,source:initialObject.pose.position,sourceQuaternion:initialObject.pose.quaternion,initialWater:initialObject.water,target:task.scenario.objective==='water'?task.scenario.target:region.center,targetSize:region.size,...(task.id==='plant'?{placementFootprint:'base'}:{})};

@@ -24,6 +24,10 @@ Challenges require a successful replay. Use **Program → Save file** before lea
 
 挑战需要通过完整回放才能完成。离开或刷新前，请在**程序 → 保存文件**中保存进度。选择**打开文件**即可载入 JSON 程序。模拟器在浏览器中运行，无需连接实体机械臂或使用 API 密钥。
 
+Each activity keeps its own program of up to 100 steps while the tab is open. **Record**, **Clear steps** and **Open file** ask before replacing existing steps. To keep a copy, cancel and save the affected program first.
+
+在当前页面中，每项活动可分别保留最多 100 个步骤。**录制**、**清空步骤**和**打开文件**会在覆盖已有步骤前请求确认。如需保留原程序，请取消操作，先保存相应活动的程序。
+
 ## Project files
 
 Serve the collection from its root over HTTP and open `/robot-arm-lab/`. The shared BNTA logo lives in `../assets/`. The Six Axis Agent also imports this folder’s `fr5/rig.mjs`, `challenge-kinematics.mjs` and Three.js files. Keep these paths together.

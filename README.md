@@ -16,6 +16,8 @@ Three browser simulations let students control an arm, give a robot instructions
 
 ## Classroom use · 课堂使用
 
+See the [classroom audit](CLASSROOM-AUDIT.md) for checks, limits and teaching suggestions.
+
 - Use a WebGL 2 browser. A laptop or tablet gives more space for controls and the 3D view. Select the BNTA tree in any lab to return to the collection.
 - Robot Arm Lab and Six Axis Agent support English and Chinese. Home Helper Lab uses English controls.
 - **Six Axis Agent** checks the BNTA Qwen connection on IEC Pages. Look for **AI connected** before using free-form chat. In **Local** mode, use the [English and Chinese command examples](six-axis-agent/README.md) or choose **Retry AI**. Forks and local copies start in local mode. Optional dictation uses your browser's speech service.

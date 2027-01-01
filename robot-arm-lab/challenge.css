@@ -36,3 +36,30 @@ input[readonly]{cursor:pointer}
 /* Native input is an explicit fallback; leave enough scrollable room for its field. */
 .number-native #number-editor{display:block}.number-native #number-editor>*{margin-bottom:8px}
 @media(min-width:761px) and (orientation:portrait){.number-native main{grid-template-columns:minmax(0,1fr) minmax(350px,1fr);grid-template-rows:minmax(0,1fr)}.number-native #world .scene-viewport{min-height:0}}
+
+/* Leave space for a minus sign, three digits, a decimal and the native spin buttons. */
+.joint { grid-template-columns: 85px minmax(0,1fr) 88px; }
+.joint input[type=number] { width: 100%; font-variant-numeric: tabular-nums; }
+#program-confirm { width:min(380px,92vw); border:1px solid var(--line); padding:22px; border-radius:14px; color:inherit; }
+#program-confirm::backdrop { background:rgb(14 38 68 / 38%); }
+#program-confirm h2 { font-size:19px; text-transform:none; letter-spacing:normal; }
+#program-confirm p { margin-top:10px; line-height:1.45; }
+#confirm-save { color:#536a85; }
+#program-confirm form div { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:18px; }
+#replace-program { background:#a6243a; border-color:#a6243a; color:white; }
+
+/* Short landscape windows must never collapse the joint editor or clip its actions. */
+@media(min-width:761px) and (max-height:610px) {
+  body { height:auto; min-height:100dvh; overflow:auto; }
+  .top { position:sticky; top:0; z-index:30; }
+  main { flex:none; align-items:start; }
+  #world { position:sticky; top:71px; height:max(245px, calc(100dvh - 84px)); }
+  #world .scene-viewport { min-height:0; }
+  #locations { max-height:32%; overflow:auto; }
+  #panel { height:650px; }
+  #panel-scroll { overscroll-behavior:auto; }
+}
+
+/* Keep the scene buttons below the instructions when space is tight. */
+#world:has(#task-card:not([hidden])) { overflow:auto; }
+#world:has(#task-card:not([hidden])) .scene-viewport { min-height:112px; }

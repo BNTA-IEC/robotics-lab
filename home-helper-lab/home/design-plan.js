@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import {HOME_START,HOME_TASKS,HOME_COLLIDERS} from './world-data.js';
-import {GRIPPER_TYPE} from '../studio/gripper.js?v=home-grip-audit-1';
+import {isGripper} from '../studio/gripper.js?v=home-tools-2';
 
 export const DESIGN_TASK_IDS=Object.freeze(['parcel','plant','bin']);
 export const PLAN_REACH_DISTANCE=130;
@@ -30,7 +30,7 @@ export function prepareDesignPlan(project){
  if(!project||typeof project!=='object'||!project.design)throw new Error('Open a robot project before planning.');
  const prior=normalizeDesignPlan(project.designPlan),d=project.design;
  const untouched=!prior.initialized&&!project.baseChosen&&!project.basePlaced&&
-  d.tool===GRIPPER_TYPE&&Array.isArray(d.joints)&&d.joints.length===0&&Array.isArray(d.parts)&&d.parts.length===0&&
+  isGripper(d)&&Array.isArray(d.joints)&&d.joints.length===0&&Array.isArray(d.parts)&&d.parts.length===0&&
   !Object.values(project.programs||{}).some(moves=>Array.isArray(moves)&&moves.length)&&!Object.keys(project.results||{}).length;
  if(untouched){d.base=standardBase();project.baseChosen=true;project.basePlaced=true;}
  project.designPlan={...prior,initialized:true};

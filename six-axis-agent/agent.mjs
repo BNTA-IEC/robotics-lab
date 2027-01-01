@@ -102,14 +102,18 @@ export function spatialReply(question,scene,language='en'){
 }
 export async function askAgent(connection, {question,language,history,scene,feedback,captureScene,retryTransport=true}, signal, fetcher=fetch) {
   const config=connection?.local===true?{local:true}:connection?.server===true?{server:true}:connection?.hosted===true?{hosted:true}:validateConnection(connection);
-  const ruler=rulerRequest(question,scene,history,language);
+  // A request to explain without moving must never produce a motion preview,
+  // even if the wording mentions a book, ruler placement or an ambiguous item.
+  const explainOnly=/\b(?:do not|don['’]t) move\b|\bno (?:motion|movement)\b|(?:请)?(?:不要|别)(?:移动|动手|动作|执行动作|动机械臂)|只(?:解释|回答)/iu.test(question);
+  if(explainOnly&&config.local)return {reply:language==='zh'?'机械臂保持不动。请连接 AI 来提问。':'The arm will stay still. Connect to AI for an explanation.',actions:[]};
+  const ruler=explainOnly?null:rulerRequest(question,scene,history,language);
   if(ruler?.actions)return ruler;
   if(ruler?.direct&&!feedback)return rulerProposal(ruler.goal,scene,language);
   // Qualitative amounts are not measurements. Keep the task in conversation,
   // ask once, and let the next answer supply its missing parameter.
   const vagueAmount=/\b(?:nudge|slightly|a (?:little|tiny) (?:bit|amount)|a little|a bit|small (?:amount|step|distance))\b|稍微|挪一点|移动一点|挪一挪/iu.test(question);
   const measuredAmount=/(?:\d|\b(?:half|quarter|third|width|length|height|depth|centimet(?:re|er)|millimet(?:re|er)|cm|mm|same distance|as far)\b)|半|四分之一|厘米|毫米|一样远|宽度|长度/u.test(question);
-  if(vagueAmount&&!measuredAmount)return {reply:language==='zh'?'你想移动多远？可以说几厘米，或物品宽度的几分之一。':'How far should I move it? You can use centimetres or a fraction of the object’s width.',actions:[]};
+  if(!explainOnly&&vagueAmount&&!measuredAmount)return {reply:language==='zh'?'你想移动多远？可以说几厘米，或物品宽度的几分之一。':'How far should I move it? You can use centimetres or a fraction of the object’s width.',actions:[]};
   const spatial=spatialReply(question,scene,language);if(spatial)return spatial;
   if((/^(?:how|why|what)\b|^(?:can|could) you (?:explain|tell)/iu.test(question.trim())&&/\b(?:plan|path|movement|work|collision|blocked)\b/iu.test(question))||/(?:怎么|如何).*(?:规划|路径|移动|运动)|为什么.*(?:碰|挡|路径)/u.test(question))return {reply:language==='zh'?'我先找一个放得下物品和夹爪的空位，再检查移动时会不会碰到其他东西。你指定哪一侧，我就保留哪一侧。需要你做选择时，我会问一个简单的问题。':'I look for an empty spot with room for the item and my gripper. Then I check a path that avoids the other things. If you name a side, I keep that side. When I need a choice, I’ll ask you.',actions:[]};
   // A confirmation cannot resolve an earlier either/or object question.
@@ -118,9 +122,9 @@ export async function askAgent(connection, {question,language,history,scene,feed
   if(/^(yes|yeah|yep|ok|okay|sure|是|是的|对|好的)[.!。！\s]*$/i.test(question.trim())&&/(?:did you mean|do you mean|which (?:one|object)|你是指|你指的是|哪一个|哪个)/i.test(previous)&&/(?:\bor\b|还是)/i.test(previous)){
     return {reply:(language==='zh'?'请说出你选择的物品名称；“好的”还不能告诉我是哪个。\n':'Which object do you mean? Please say its name; “yes” does not choose between those options.\n')+previous.slice(-1400),actions:[]};
   }
-  const clarification=clarifyReference(question,scene,history,language);if(clarification)return clarification;
+  const clarification=!explainOnly&&clarifyReference(question,scene,history,language);if(clarification)return clarification;
   if(config.local)return localCommand(question,scene,language);
-  const goal=ruler?.goal||taskGoal(question,scene,history);
+  const goal=explainOnly?null:ruler?.goal||taskGoal(question,scene,history);
   const intentContext={outcomePolicy:OUTCOME_POLICY,...(goal?{taskGoal:goal,...(goal.kind==='outside-surface'?{dropAction:{type:'drop',object:goal.objects[0],target:'current',clearOf:goal.surface,edge:goal.edge}}:{rulerInstructions:scene.rulerInstructions})}:{})};
   const messages=[{role:'system',content:SYSTEM},...history.slice(-6).map(m=>({role:m.role,content:m.content.slice(0,1400)})),
     {role:'user',content:JSON.stringify({question,language,scene,feedback,clarificationPolicy:CLARIFICATION_POLICY,...intentContext})}];
@@ -143,7 +147,7 @@ export async function askAgent(connection, {question,language,history,scene,feed
   if(!data?.choices?.[0]?.message)throw Error('response');
   if(data.perception?.imageStatus==='unavailable'){visionUnavailable.add(connection);sceneImage=null;}
   const raw=data?.choices?.[0]?.message?.content;
-  try { if(data?.choices?.[0]?.finish_reason==='length')throw Error('truncated');const parsed=movementIntent(pickupIntent(placementIntent(parseResponse(raw,{goal,scene,language}),question),question),question);return {...parsed,...(data.perception?.imageStatus?{imageStatus:data.perception.imageStatus}:{}),...(question==='connection_check'?{actions:[]}:{})}; } catch(error) {
+  try { if(data?.choices?.[0]?.finish_reason==='length')throw Error('truncated');const parsed=movementIntent(pickupIntent(placementIntent(parseResponse(raw,{goal,scene,language}),question),question),question);return {...parsed,...(data.perception?.imageStatus?{imageStatus:data.perception.imageStatus}:{}),...(question==='connection_check'||explainOnly?{actions:[]}:{})}; } catch(error) {
     if(attempt===0) {
       messages.push({role:'assistant',content:typeof raw==='string'?raw.slice(0,2500):'Invalid response'},
         {role:'user',content:JSON.stringify({question,language,scene,clarificationPolicy:CLARIFICATION_POLICY,...intentContext,feedback:{...feedback,responseRepair:`Your response ${error.message==='taskMismatch'?'did not accomplish the requested outcome':error.message==='truncated'?'was cut off before completion':'did not match the allowed action schema'}. Return a complete compact JSON object for this original request using exactly the system-defined action types and parameters. Prefer transfer for named-object placement; each transfer picks up and releases the object. If unsupported, explain why and return actions:[], without claiming execution. Keep reply and after brief.`}})});

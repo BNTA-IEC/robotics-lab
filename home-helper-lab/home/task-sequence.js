@@ -1,6 +1,7 @@
 import {HOME_TASKS,DOOR} from './world-data.js';
-import {makeMove,designFingerprint,programFingerprint} from './project.js?v=home-grip-audit-1';
-import {samePose} from './workflow.js?v=home-grip-audit-1';
+import {gripState,toolProfile} from '../studio/gripper.js?v=home-tools-2';
+import {makeMove,designFingerprint,programFingerprint} from './project.js?v=home-tools-2';
+import {samePose} from './workflow.js?v=home-tools-2';
 
 export const TASK_ORDER=Object.freeze(['parcel','plant','bin']);
 export const TASK_LABELS=Object.freeze({parcel:'Package',plant:'Pot',bin:'Bin'});
@@ -52,8 +53,10 @@ export function prepareRecording(p){
   p.taskStarts[id]||=designPose(p.design);
   p.stage='program';return taskStart(p,id);
 }
-export function moveLabel(from,to){
-  return [Math.hypot(to.base.x-from.base.x,to.base.z-from.base.z)>.01?'Travel':'',Math.abs(to.base.yaw-from.base.yaw)>.01?'Turn':'',to.angles.some((v,i)=>Math.abs(v-from.angles[i])>.01)?'Arm':'',from.grip!==to.grip?(to.grip==='closed'?'Close gripper':'Open gripper'):''].filter(Boolean).join(' + ')||'Hold';
+export function moveLabel(from,to,design){
+  const closing=to.grip==='closed';
+  const action=toolProfile(design).kind==='suction'?(closing?'Suction on':'Suction off'):(closing?'Close gripper':'Open gripper');
+  return [Math.hypot(to.base.x-from.base.x,to.base.z-from.base.z)>.01?'Travel':'',Math.abs(to.base.yaw-from.base.yaw)>.01?'Turn':'',to.angles.some((v,i)=>Math.abs(v-from.angles[i])>.01)?'Arm':'',gripState(from)!==gripState(to)?action:''].filter(Boolean).join(' + ')||'Hold';
 }
 /** Only robot controls call this; camera, playback and list previews never record. */
 export function recordMovement(p,from,to){
@@ -63,11 +66,11 @@ export function recordMovement(p,from,to){
   if(list.length>=2000)throw Error('Recording limit reached (2,000 movements). Delete positions before recording more.');
   const last=list.at(-1)||taskStart(p,id);
   if(!samePose(from,last))throw Error('Continue recording from the last saved position.');
-  const move=createRecordedMovement(from,to);
+  const move=createRecordedMovement(from,to,p.design);
   list.push(move);invalidateTask(p,id);return move;
 }
-export function createRecordedMovement(from,to){
- const move=makeMove(to,moveLabel(from,to));
+export function createRecordedMovement(from,to,design){
+ const move=makeMove(to,moveLabel(from,to,design));
  const turn=Math.abs(((to.base.yaw-from.base.yaw+180)%360+360)%360-180);
  move.duration=Math.max(from.grip!==to.grip?0.45:0.08,Math.hypot(to.base.x-from.base.x,to.base.z-from.base.z)/80,turn/35,...to.angles.map((a,i)=>Math.abs(a-from.angles[i])/35));
  return move;

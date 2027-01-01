@@ -2,9 +2,20 @@
 
 Design a mobile robot arm and test it in a simulated home. This Grade 7 lab connects arm geometry, movement planning and physical contact.
 
-1. Start with the mobile base. Add joints and links until the gripper can reach the package.
-2. Move the base, joints and gripper to record a program. Run the test to see whether the package reaches the shelf inside the house.
-3. Adapt your arm to place a flowerpot on the window shelf, then stand up the bin. Use **Play all** to replay the three attempts in order.
+1. Choose **Add first link** or **Try 3 links**. Use **End effector → Change** to compare tools. Select a joint to change its movement, link length or angle.
+2. Switch between **At the start** and **At the finish**. The dotted line connects the tool centre and object centre at an example stop, 130 cm from the object. The numbers measure their horizontal and vertical separation. A suction pad needs to meet a face of the object. A zero gap between centres is not a grasp test.
+3. Move the base, joints and tool to record a program. Run the test to see whether the package reaches the shelf inside the house.
+4. Adapt your arm to place a flowerpot on the window shelf, then stand up the bin. Use **Play all** to replay the three attempts in order.
+
+## Choosing the tool
+
+| End effector | Wrist to tip | Grip size | What to try |
+| --- | --- | --- | --- |
+| Parallel gripper | 52 cm | 44 cm opening | Leave room for both fingers around the object. |
+| Long gripper | 64 cm | 30 cm opening | Grasp the package across its 24 cm side. Check the longer fingers for collisions. |
+| Suction cup | 34 cm | 14 cm pad | Start on a flat, solid package or bin face and switch suction on. Use a gripper for the curved pot. |
+
+The simulation checks pad coverage, distance and angle. It does not model vacuum pressure or material porosity. The demo shows one approach with the original gripper. Changing a recorded design moves the old program to **Previous attempts** for that task.
 
 Choose **Save** before leaving. **Open** restores the designs and programs from your downloaded JSON file.
 

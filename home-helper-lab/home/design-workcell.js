@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
-import {createRobot,forwardKinematics} from '../studio/robot.js?v=home-grip-audit-1';
-import {gripperMesh} from '../studio/gripper.js?v=home-grip-audit-1';
-import {previewForTask} from './design-plan.js?v=home-grip-audit-1';
+import {createRobot,forwardKinematics} from '../studio/robot.js?v=home-tools-2';
+import {gripperMesh} from '../studio/gripper.js?v=home-tools-2';
+import {previewForTask} from './design-plan.js?v=home-tools-2';
 import {framePoints} from './renderer.js';
 
 const copy=value=>JSON.parse(JSON.stringify(value));
@@ -85,9 +85,9 @@ export function createDesignWorkcell(homeObjects){
    group.userData={taskId:layout.taskId,pose,reference:true,note:layout.note};
   }
   model={...design,base:localBase(),joints:design.joints.map(j=>({...j}))};
-  const nextGeometry=JSON.stringify(model.joints.map(({id,axis,length,width,min,max})=>({id,axis,length,width,min,max})));
+  const nextGeometry=JSON.stringify([model.tool,model.joints.map(({id,axis,length,width,min,max})=>({id,axis,length,width,min,max}))]);
   const geometryChanged=!robot||geometryKey!==nextGeometry;
-  if(geometryChanged){robot?.dispose();robot=createRobot(model,gripperMesh());robot.group.name='Your current arm';group.add(robot.group);geometryKey=nextGeometry;}
+  if(geometryChanged){robot?.dispose();robot=createRobot(model,gripperMesh(model));robot.group.name='Your current arm';group.add(robot.group);geometryKey=nextGeometry;}
   robot.update(model.joints.map(j=>j.angle),localBase());robot.selectJoint(model.joints[selected]?.id);robot.setGripper(grip);
   group.updateMatrixWorld(true);
   return {geometryChanged,contextChanged,layout:copy(layout)};

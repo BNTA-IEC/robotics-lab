@@ -1,8 +1,8 @@
-import {createHomeRun} from './engine.js?v=home-grip-audit-1';
-import {gripperMesh,isGripper} from '../studio/gripper.js?v=home-grip-audit-1';
+import {createHomeRun} from './engine.js?v=home-tools-2';
+import {gripperMesh,isGripper} from '../studio/gripper.js?v=home-tools-2';
 import {buildHand} from '../studio/hand-cad.js';
 import {HOME_TASKS} from './world-data.js';
-import {playbackSegments,openDoorState} from './task-sequence.js?v=home-grip-audit-1';
+import {playbackSegments,openDoorState} from './task-sequence.js?v=home-tools-2';
 
 /** Re-test every saved segment with its own arm; retain the placed objects. */
 export function createSequenceRun(project,{makeRun=createHomeRun}={}){
@@ -11,7 +11,7 @@ export function createSequenceRun(project,{makeRun=createHomeRun}={}){
   const outcomes=[];
   const start=()=>{
     const segment=segments[index];
-    current=makeRun({design:segment.design,handMesh:isGripper(segment.design)?gripperMesh():buildHand(segment.design.parts),task:HOME_TASKS.find(t=>t.id===segment.id),startPose:segment.startPose,moves:segment.moves,completedObjects:structuredClone(completed)});
+    current=makeRun({design:segment.design,handMesh:isGripper(segment.design)?gripperMesh(segment.design):buildHand(segment.design.parts),task:HOME_TASKS.find(t=>t.id===segment.id),startPose:segment.startPose,moves:segment.moves,completedObjects:structuredClone(completed)});
   };
   start();
   return {

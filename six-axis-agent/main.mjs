@@ -1,5 +1,5 @@
 import { initialState, snapshot, applyStep, CATALOG, objectPosture, restingFace, objectLocation, previewSteps, inHolder, footprint, graspWidth } from './world.mjs?v=rulers-20261210-1';
-import { askAgent, validateConnection, DEFAULTS } from './agent.mjs?v=iec-chat-1';
+import { askAgent, validateConnection, DEFAULTS } from './agent.mjs?v=iec-chat-2';
 import { createScene } from './scene.mjs?v=rulers-20261210-1';
 import { createSpeech } from './speech.mjs?v=rulers-20261210-1';
 import { words, challenges } from './i18n.mjs?v=iec-chat-1';
