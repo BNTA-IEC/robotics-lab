@@ -16,6 +16,10 @@ Three browser simulations let students control an arm, give a robot instructions
 
 ## Classroom use · 课堂使用
 
+**Home Helper Lab · Fixed tools** — [Lift a tapered vase](https://bnta-iec.github.io/robotics-lab/home-helper-lab/fixed-tools.html#vase) or [carry a mug to the sink](https://bnta-iec.github.io/robotics-lab/home-helper-lab/fixed-tools.html#mug). Students design a rigid fork or hook and use the robot's motion to pick up and release the object. [Teacher notes and film](home-helper-lab/FIXED-TOOLS.md)
+
+在家庭机器人助手的固定工具实验中，学生可调整固定叉的间距和长度来搬运花瓶，或设计挂钩将咖啡杯送到水槽。
+
 See the [classroom audit](CLASSROOM-AUDIT.md) for checks, limits and teaching suggestions.
 
 - Use a WebGL 2 browser. A laptop or tablet gives more space for controls and the 3D view. Select the BNTA tree in any lab to return to the collection.

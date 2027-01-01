@@ -1,4 +1,12 @@
 /* Let the full control panel scroll when space is tight. */
+.intro-labs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;flex:none}
+body[data-stage=intro] #panel .intro-labs button,.intro-labs a{padding:6px 7px;min-height:38px;font-size:13px}
+.intro-labs a{background:#086f68;color:white;font-weight:650;line-height:1.2;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:9px;text-decoration:none}
+.intro-labs a:hover{background:#064f4b}
+.intro-labs a:focus-visible{outline:3px solid #2373b7;outline-offset:2px}
+@media(max-width:760px),(max-height:630px){
+ body[data-stage=intro] #panel .intro-labs button,.intro-labs a{padding:4px;min-height:30px;font-size:12px}
+}
 .tool-offset{display:flex;align-items:baseline;gap:3px 12px;flex-wrap:wrap;font-size:13px;line-height:1.35;color:#264958;padding:8px 10px;background:#e8f3f0;border-radius:8px}
 .tool-offset:empty{padding:0}
 .tool-offset b{color:#126a63}
