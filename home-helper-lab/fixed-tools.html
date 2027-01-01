@@ -4,9 +4,9 @@
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1">
  <title>Fixed Tool Lab · Home Helper Lab · BNTA</title>
- <meta name="description" content="Design and test a rigid fork for a tapered vase or a hook that carries a coffee mug to the kitchen sink.">
+ <meta name="description" content="Choose a rigid tool, adjust its dimensions and test it on a tapered vase or a coffee mug.">
  <link rel="icon" href="../assets/bnta-tree.png">
- <link rel="stylesheet" href="passive/lab.css">
+ <link rel="stylesheet" href="passive/lab.css?v=choice1">
 </head>
 <body>
 <header>
@@ -14,7 +14,7 @@
  <div class="identity"><a id="home" href="./">Home Helper Lab</a><h1>Fixed Tool Lab</h1></div>
  <nav aria-label="Resources">
   <button id="guide"><svg viewBox="0 0 24 24"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21"/></svg>Tool guide</button>
-  <button id="film"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9L15 12L10 15Z"/></svg>Watch demo</button>
+  <button id="film"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9L15 12L10 15Z"/></svg>Examples</button>
   <button id="projects"><svg viewBox="0 0 24 24"><path d="M2 20V4H10L13 7H22V20Z"/><path d="M2 11H22"/></svg>My designs</button>
  </nav>
 </header>
@@ -24,16 +24,39 @@
   <button data-task="mug" aria-pressed="false"><svg viewBox="0 0 26 26"><path d="M3 6H18V19Q18 22 15 22H6Q3 22 3 19ZM18 9H21Q24 9 24 12V14Q24 17 21 17H18"/></svg><span>Coffee mug</span></button>
  </div>
  <p id="goal"></p>
- <section class="designer" aria-labelledby="toolName">
-  <div class="heading"><h2 id="toolName">Fixed fork</h2><button id="reset" title="Reset tool dimensions">Reset</button></div>
-  <p id="designIntro"></p>
+ <section class="designer" aria-label="Design your tool">
+  <div class="picker">
+   <div class="heading"><h2 id="toolName">Choose an end effector</h2><button hidden id="reset" title="Reset the current tool dimensions">Reset size</button></div>
+   <div class="tool-buttons" role="group" aria-labelledby="toolName">
+    <button data-tool="fork" aria-pressed="false">
+     <svg viewBox="0 0 76 60" aria-hidden="true">
+      <path class="socket" d="M31 42H45V58H31Z"/>
+      <path class="metal" d="M13 3H22V41H54V3H63V50H13Z"/>
+      <path d="M14 10H21M55 10H62M18 45H58"/>
+     </svg>
+     <span>Fixed fork</span>
+    </button>
+    <button data-tool="hook" aria-pressed="false">
+     <svg viewBox="0 0 76 60" aria-hidden="true">
+      <path class="socket" d="M31 42H45V58H31Z"/>
+      <path class="guide-rail" d="M39 15H46V42H39Z"/>
+      <path class="metal" d="M26 41H51V12H42V3H60V50H26Z"/>
+      <path d="M51 44H31M55 13V43"/>
+     </svg>
+     <span>Fixed hook</span>
+    </button>
+   </div>
+   <p id="designIntro">Choose a tool, then adjust its dimensions.</p>
+  </div>
+  <div class="measure">
   <div class="drawing">
    <div class="row"><span id="projection"></span><button id="nextView"></button></div>
    <div id="diagram"></div>
    <p id="dimensions"></p>
   </div>
-  <div id="inputs"></div>
+  <div id="inputs" hidden></div>
   <div class="prompt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9C9 5 16 5 15 10Q15 11 12 13V14M12 17V17.3"/></svg><div><b>Predict</b><p id="question"></p></div></div>
+  </div>
  </section>
  <section class="test-area" aria-label="Simulated kitchen and test controls">
   <div class="scene">
@@ -50,10 +73,10 @@
    <div id="insight" role="status"><strong id="verdict"></strong><span id="message"></span></div>
    <div class="control-row">
     <button class="primary" id="run" disabled>Test design</button>
-    <button id="step" aria-label="Advance to the next stage" title="Advance one stage">Step <svg viewBox="0 0 24 24"><path d="M5 4L16 12L5 20ZM19 4V20"/></svg></button>
-    <button id="restart" title="Return to the start" aria-label="Return to the start"><svg viewBox="0 0 24 24"><path d="M4 11A8 8 0 1 1 6 17M4 4V11H11"/></svg></button>
+    <button id="step" disabled aria-label="Advance to the next stage" title="Advance one stage">Step <svg viewBox="0 0 24 24"><path d="M5 4L16 12L5 20ZM19 4V20"/></svg></button>
+    <button id="restart" disabled title="Return to the start" aria-label="Return to the start"><svg viewBox="0 0 24 24"><path d="M4 11A8 8 0 1 1 6 17M4 4V11H11"/></svg></button>
     <div class="timeline">
-     <input type="range" id="progress" value="0" min="0" max="1000" step="1" aria-label="Review the test motion">
+     <input type="range" disabled id="progress" value="0" min="0" max="1000" step="1" aria-label="Review the test motion">
      <div id="marks" aria-hidden="true"><span>Insert</span><span>Lift</span><span>Carry</span><span>Set down</span></div>
     </div>
     <select id="speed" aria-label="Movement speed" title="Movement speed"><option value=".5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select>
@@ -67,6 +90,6 @@
  <div id="sheetBody"></div>
 </dialog>
 <noscript>Enable JavaScript to run the tool designer.</noscript>
-<script type="module" src="passive/lab.mjs"></script>
+<script type="module" src="passive/lab.mjs?v=choice1"></script>
 </body>
 </html>

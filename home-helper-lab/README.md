@@ -4,7 +4,9 @@ Design a mobile robot arm and test it in a simulated home. This Grade 7 lab conn
 
 ## Fixed Tool Lab
 
-Design a rigid tool that can lift and release an object without a motor at the wrist. Try a [fork for a tapered vase](https://bnta-iec.github.io/robotics-lab/home-helper-lab/fixed-tools.html#vase) or a [hook for a coffee mug](https://bnta-iec.github.io/robotics-lab/home-helper-lab/fixed-tools.html#mug). Change the dimensions, inspect contact and save your designs. Each activity runs independently of the three home missions.
+Choose the [tapered vase](https://bnta-iec.github.io/robotics-lab/home-helper-lab/fixed-tools.html#vase) or the [coffee mug](https://bnta-iec.github.io/robotics-lab/home-helper-lab/fixed-tools.html#mug). Inspect the object, then pick either a fixed fork or a fixed hook. Set the tool dimensions and predict where the first contact will happen. Choose **Test design** to check, or **Step** to inspect one stage at a time. Switch tools to compare your results.
+
+The lab remembers both tools for each object in this tab. **View trials** restores an earlier test. **My designs → Save designs** keeps all four sets of dimensions, your selections and up to 30 trials in one file. The fixed tools run independently of the three mobile arm missions.
 
 [Watch the demonstration](https://bnta-iec.github.io/robotics-lab/home-helper-lab/media/fixed-tools.mp4) · [Teacher notes, geometry and sources](FIXED-TOOLS.md)
 

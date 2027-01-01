@@ -21,10 +21,15 @@ Research on [designing passive grippers](https://homes.cs.washington.edu/~milink
 
 ## Run a classroom investigation
 
-1. Pick an activity. The first design in each has one dimension that prevents a clean pickup. Ask for a prediction before choosing **Step**.
-2. Switch to **Close-up** at the first stop. Which surfaces met? Change one dimension and repeat. The three-axis overhead robot follows the same approach each time.
-3. Use **Step** to inspect contact and release. Use **Test design** to see the entire transfer. The slider reviews any point up to the first failed contact.
-4. Select **View trials** to compare earlier designs. **My designs → Save designs** downloads both tools and the latest 30 trials. These files are separate from the mobile robot's three-mission projects.
+1. Choose an object. Start with the empty wrist and ask students to identify two places where a tool might touch the object. Let them pick either end effector and explain their prediction. Save the **Examples** film for discussion after the first attempts.
+2. Use **Step** and **Close-up** to see which surfaces meet first. Change one dimension and repeat. The robot follows the same approach each time.
+3. Switch tools on the same object. Can a change of size fix the problem, or does a different part of the tool get in the way? Use **Test design** to see the transfer or the first stop.
+4. Select **View trials** to restore a design. Returning to an object recalls the student's last tool choice for it. Each object keeps separate measurements for both tools.
+5. **My designs → Save designs** downloads all four designs, both choices and the latest 30 trials. Earlier files reopen with their original tools and dimensions. The mobile arm missions use separate project files.
+
+### Interpreting the stops
+
+On the mug, a narrow fork can contact the wall first. A wider one may clear the wall and hit the bottom of the handle instead. Very short tines can miss both. On the vase, changing the hook offset can move the tip clear while the fixed side support still hits the taper. These outcomes depend on this approach height and tool geometry. A differently shaped tool or a different path could work.
 
 ### Tapered vase
 

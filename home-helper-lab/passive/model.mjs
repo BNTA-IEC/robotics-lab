@@ -5,19 +5,24 @@ const CARRY_HEIGHT = 16;
 
 const parameter = (key, label, min, max, step, initial) =>
   Object.freeze({key, label, min, max, step, initial, unit:'cm'});
-function activity(id, name, height, parameters) {
+function activity(id, name, height) {
   return Object.freeze({
-    id, name, source:Object.freeze([-24,0,0]), target:Object.freeze([24,height,0]),
-    parameters:Object.freeze(parameters)
+    id, name, source:Object.freeze([-24,0,0]), target:Object.freeze([24,height,0])
   });
 }
 
 export const TASKS = Object.freeze({
-  vase: activity('vase', 'Tapered vase', 6, [
+  vase: activity('vase', 'Tapered vase', 6),
+  mug: activity('mug', 'Coffee mug', 3)
+});
+
+const tool = (id, name, parameters) => Object.freeze({id, name, parameters:Object.freeze(parameters)});
+export const TOOLS = Object.freeze({
+  fork: tool('fork', 'Fixed fork', [
     parameter('gap', 'Inside gap', 4, 18, .5, 10),
     parameter('length', 'Tine length', 5, 22, 1, 16)
   ]),
-  mug: activity('mug', 'Coffee mug', 3, [
+  hook: tool('hook', 'Fixed hook', [
     parameter('offset', 'Hook offset', 3, 10, .25, 6.5),
     parameter('lip', 'Lip height', 0, 4, .25, 1.5)
   ])
@@ -35,8 +40,22 @@ function resolveTask(task) {
   return TASKS[id];
 }
 
-export function defaultDesign(task) {
-  return Object.fromEntries(resolveTask(task).parameters.map(({key,initial}) => [key,initial]));
+export function defaultDesign(choice) {
+  const id = typeof choice === 'string' ? choice : choice?.id;
+  if (id !== 'fork' && id !== 'hook') throw new RangeError('Choose a fork or a hook.');
+  const values = Object.fromEntries(TOOLS[id].parameters.map(({key,initial}) => [key,initial]));
+  return {tool:id, ...values};
+}
+
+// Older examples supply just the two dimensions. Only their shape, never
+// the selected object, can identify a tool in those untagged examples.
+function selectedTool(design) {
+  if (!design || typeof design !== 'object') return null;
+  if (Object.hasOwn(design,'tool'))
+    return design.tool === 'fork' || design.tool === 'hook' ? TOOLS[design.tool] : null;
+  const fork = Object.hasOwn(design,'gap') || Object.hasOwn(design,'length');
+  const hook = Object.hasOwn(design,'offset') || Object.hasOwn(design,'lip');
+  return fork === hook ? null : fork ? TOOLS.fork : TOOLS.hook;
 }
 
 function stop(reason, message, stopProgress, stopZ = 0, freeRise = 0) {
@@ -49,15 +68,19 @@ function ready(message, contactHeight, freeRise) {
   return {ok:true, valid:true, reason:null, message, contactHeight, freeRise, stopProgress:1, stopZ:0};
 }
 
-function forkFit({gap,length}) {
+// At a given X, the front of a circular section is at positive Z. A larger
+// tool Z at contact means earlier contact while sliding towards the object.
+function frontZ(radius, x) {
+  return x <= radius ? Math.sqrt(radius ** 2 - x ** 2) : -Infinity;
+}
+
+function forkOnVase({gap,length}) {
   // At the upper inside edges of the tines (Y=2), the vase radius is 3.5.
   // The foremost point is at Z=9-length relative to the moving tool.
   const tip = 9 - length;
-  if (gap <= 7) {
-    const front = Math.sqrt(3.5 ** 2 - (gap / 2) ** 2);
-    if (tip <= front) return blocked('narrow',
-      'The tines touch the vase on the way in. Open the gap beyond 7 cm.', front - tip);
-  }
+  const front = frontZ(3.5, gap/2);
+  if (tip <= front) return blocked('narrow',
+    'The tines touch the vase on the way in. Open the gap beyond 7 cm.', front - tip);
   if (tip >= 0) return stop('short',
     'The tips must reach past the centre of the vase. Make the tines longer than 9 cm.', ENGAGE);
   if (gap >= 15) return stop('wide',
@@ -68,12 +91,40 @@ function forkFit({gap,length}) {
   return ready('The fork clears the base and supports both sides of the taper.', h, h - 2);
 }
 
-function hookFit({offset,lip}) {
+function forkOnMug({gap,length}) {
+  // Both tips can meet the cylindrical wall. Only the right tip overlaps
+  // the lower handle bar (X=3.5..10.5, Y=1.5..3, Z=-1..1) at Y=1..2.
+  const tip = 9 - length, inner = gap / 2;
+  const wall = frontZ(4,inner);
+  const bar = inner <= 10.5 && inner + 1.5 >= 3.5 ? 1 : -Infinity;
+  if (tip <= wall && wall >= bar) return blocked('mugWall',
+    'The fingers hit the curved wall of the mug before they can slide around it.', wall - tip);
+  if (tip <= bar) return blocked('lowerBar',
+    'The right finger hits the bottom of the handle. The finger and the lower bar overlap in height.', bar - tip);
+  // The cylinder never widens and no higher bar extends farther forward.
+  return stop('miss',
+    'The tips rise in front of the mug. Neither finger gets under a surface that can support its weight.', LIFT, 0, 11);
+}
+
+function hookOnVase({offset,lip}) {
+  // For each part the upper inside corner encounters the taper first.
+  // The lip leads by 3 cm. The fixed side guide leads by 1.5 cm, lies at
+  // X=4..5 and reaches Y=4.5, where the vase radius is already 4.125 cm.
+  const radius = h => 3 + h / 4;
+  const leading = 3 + frontZ(radius(5.5 + lip), offset - .75);
+  const guide = 1.5 + frontZ(radius(4.5), 4);
+  if (leading >= guide) return blocked('vaseWall',
+    'The tip hits the widening wall of the vase on the way in. The vase stays on the table.', leading);
+  return blocked('guide',
+    'The tip clears the vase, but the fixed side support hits the taper. Moving the hook does not move that support.', guide);
+}
+
+function hookOnMug({offset,lip}) {
   // Handle aperture X=(4,9), Y=(3,8), front face Z=1. The 1.5 cm rail
   // spans Y=4.5..5.5 with its leading edge at Z=-3. The side runner touches
   // X=4 at Z=0 to oppose tipping and clears the sink rim by 0.5 cm on exit.
   const inner = offset - .75, outer = offset + .75;
-  const bodyStop = inner <= 4 ? 3 + Math.sqrt(4 ** 2 - inner ** 2) : -Infinity;
+  const bodyStop = 3 + frontZ(4,inner);
   // A high lip and an inboard rail may both interfere. Stop at the first hit.
   if (bodyStop >= 4 || (inner <= 4 && lip < 2.5)) return blocked('body',
     'The hook touches the mug wall. Move it farther from the centre, past 4.75 cm.', bodyStop);
@@ -89,13 +140,15 @@ function hookFit({offset,lip}) {
 }
 
 export function evaluate(task, design) {
-  const spec = resolveTask(task);
-  for (const {key,label,min,max} of spec.parameters) {
+  const spec = resolveTask(task), choice = selectedTool(design);
+  if (!choice) return stop('tool', 'Choose a tool before testing its dimensions.', 0, START_Z);
+  for (const {key,label,min,max} of choice.parameters) {
     const value = design?.[key];
     if (!Number.isFinite(value) || value < min || value > max)
       return stop('range', `${label} must be between ${min} and ${max} cm.`, 0, START_Z);
   }
-  return spec.id === 'vase' ? forkFit(design) : hookFit(design);
+  if (choice.id === 'fork') return spec.id === 'vase' ? forkOnVase(design) : forkOnMug(design);
+  return spec.id === 'vase' ? hookOnVase(design) : hookOnMug(design);
 }
 
 const clamp = t => Math.max(0, Math.min(1, t));

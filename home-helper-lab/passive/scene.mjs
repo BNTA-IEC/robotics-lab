@@ -60,11 +60,20 @@ function vessel(item){
  }
  return g;
 }
-function toolBody(task,d){
- const g=new T.Group(),base=task==='mug'?4.5:1;
+function toolBody(d){
+ const g=new T.Group();
+ // Keep the socket on the slide, even with no tool fitted. Its lower face
+ // is at 10.8 cm, above both objects' approach lanes at the starting pose.
+ box(g,steel,0,11.4,10,2.5,1.2,2.5,.15);
+ if(!d){
+  cylinder(g,dark,0,10.8,10,.82,.02);
+  ring(g,steel,0,10.8,10,.94,.1);
+  return g;
+ }
+ const fork=d.tool==='fork'||(!d.tool&&'gap' in d),base=fork?1:4.5;
  const finish=0xf7a22c;
  box(g,dark,0,(base+13)/2,10,2,11-base,2,.1);
- if(task==='vase'){
+ if(fork){
   box(g,finish,0,1.5,10,d.gap+3,1,2,.08);
   for(const sign of [-1,1]){
    const x=sign*(d.gap/2+.75);
@@ -78,7 +87,6 @@ function toolBody(task,d){
   box(g,0xffc75f,4.5,4,4.75,1,1,12.5,.08);
   cylinder(g,steel,d.offset,5.55,10,.3,.1);
  }
- box(g,steel,0,11.4,10,2.5,1.2,2.5,.15);
  return g;
 }
 function cabinet(g,task){
@@ -255,10 +263,10 @@ export function createScene(canvas){
    stage=put(scene,new T.Group());cabinet(stage,id);
    object=put(scene,vessel(id));current=id;
   }
-  const key=id+JSON.stringify(design);
+  const key=JSON.stringify(design??null);
   if(key!==toolKey){
    if(tool){scene.remove(tool);release(tool);}
-   tool=put(scene,toolBody(id,design));toolKey=key;
+   tool=put(scene,toolBody(design));toolKey=key;
   }
   position=pose;
   object.position.fromArray(pose.object);tool.position.fromArray(pose.tool);
