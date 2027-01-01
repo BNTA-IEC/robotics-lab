@@ -82,14 +82,22 @@ dialog::backdrop{background:#20352b99}
 .workspace-tools>details{flex:1;min-width:160px}
 .session-hint{font-size:12px;color:#536454;margin:0 2px 10px;line-height:1.4}
 #connection-menu{position:relative}
-#local-help{position:absolute;right:0;top:100%;width:min(290px,65vw);padding:14px;background:white;border:1px solid #c5d1c2;border-radius:8px;box-shadow:0 5px 20px #20352b1a;font-size:14px;line-height:1.5}
+#connection-panel{position:absolute;right:0;top:100%;width:min(290px,65vw);padding:14px;background:white;border:1px solid #c5d1c2;border-radius:8px;box-shadow:0 5px 20px #20352b1a;font-size:14px;line-height:1.5}
+#local-help{margin:0}
+#local-help:not([hidden])+#reconnect{margin-top:12px}
 @media(max-width:380px){.header-actions #language{padding:6px 4px}.header-actions .status{font-size:10px}.brand b{font-size:11px}}
 #connection-menu summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center}
 #connection-menu summary::-webkit-details-marker{display:none}
 #connection-menu summary::after{content:'⌄';font-size:12px;margin-left:5px}
 #connection-menu[open]{z-index:10}
-#connection-menu #reconnect{position:absolute;right:0;top:44px;white-space:nowrap;background:#fffefa;border:1px solid #c5d1c2;border-radius:8px;padding:10px 14px;box-shadow:0 5px 20px #20352b1a}
+#connection-menu #reconnect{white-space:nowrap;background:#fffefa;border:1px solid #c5d1c2;border-radius:8px;padding:10px 14px}
 #connection-retry{font-size:12px;min-height:44px;border:1px solid #bac9bf;border-radius:7px;background:#fffefa;padding:6px 8px}
+@media(max-width:480px){
+  #connection-menu{position:static}
+  header{position:relative}
+  #connection-panel{top:calc(100% - 4px);right:10px;width:min(290px,calc(100vw - 20px));z-index:10}
+  #connection-retry{font-size:11px;padding:4px 6px}
+}
 .challenge-panel{display:flex;align-items:center;gap:14px;margin-bottom:14px;min-width:0}
 #session-options{position:relative;font-size:12px;margin-left:auto}
 #session-options summary{cursor:pointer;list-style:none;padding:12px;border:1px solid #c9d4c3;border-radius:8px;min-height:44px}

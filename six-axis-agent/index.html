@@ -6,12 +6,22 @@
   <meta name="description" content="Guide a six-axis robot to arrange objects on a desk, then replay your recorded moves. A robotics activity from Beijing New Talent Academy.">
   <title>Six Axis Agent · BNTA Robotics Lab</title>
   <link rel="icon" type="image/png" href="../assets/bnta-tree.png">
-  <link rel="stylesheet" href="./style.css?v=rulers-20261210-1">
+  <link rel="stylesheet" href="./style.css?v=iec-chat-1">
   <script type="importmap">{"imports":{"three":"../robot-arm-lab/vendor/three/build/three.module.js"}}</script>
 </head>
 <body data-version="rulers-20261210-1">
   <header><a class="brand" href="../" title="Robotics Lab / 机器人实验室" aria-label="BNTA Robotics Lab / 机器人实验室"><img class="brand-mark" src="../assets/bnta-tree.png" width="36" height="36" alt="BNTA tree"><b>Six Axis Agent</b></a>
-    <div class="header-actions"><details id="connection-menu"><summary><span id="connection-state" class="status" role="status">Loading…</span></summary><p id="local-help" hidden data-i18n="localHelp"></p><button type="button" id="reconnect" hidden data-i18n="reconnect">Change connection</button></details><button id="connection-retry" type="button" data-i18n="schoolReconnect" hidden>Reconnect</button><button id="language" aria-label="Switch to Chinese">中文</button></div>
+    <div class="header-actions">
+      <details id="connection-menu">
+        <summary><span id="connection-state" class="status" role="status">Loading…</span></summary>
+        <div id="connection-panel">
+          <p id="local-help" hidden></p>
+          <button type="button" id="reconnect" hidden data-i18n="reconnect">Change connection</button>
+        </div>
+      </details>
+      <button id="connection-retry" type="button" data-i18n="schoolReconnect" hidden>Reconnect</button>
+      <button id="language" aria-label="Switch to Chinese">中文</button>
+    </div>
   </header>
   <main>
     <section id="timed-challenge" class="challenge-panel" aria-labelledby="challenge-title">
@@ -125,6 +135,6 @@
     <form method="dialog"><button value="cancel" data-i18n="keepRecording">Keep recording</button><button value="reset" data-i18n="newRecordingConfirm">Reset recording</button></form>
   </dialog>
   <footer><span>Beijing New Talent Academy <span class="footer-cn">/ 北京市新英才学校</span></span></footer>
-  <script type="module" src="./main.mjs?v=rulers-20261210-1"></script>
+  <script type="module" src="./main.mjs?v=iec-chat-1"></script>
 </body>
 </html>

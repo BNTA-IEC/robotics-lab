@@ -15,12 +15,20 @@ Guide a simulated six-axis arm to match the reference desk. Each level has a pic
 | Move the holder 20 mm right | 把笔筒向右移动20毫米 |
 | Undo | 撤销 |
 
-**Local commands** recognize specific phrases, measurements and joint instructions. Type **Help** or open **Command ideas** for examples. Typed commands run in the browser. The microphone uses the browser's speech service if you activate it. Keep the tab open to keep your recordings.
+## AI chat and local commands · AI 对话与本地指令
 
-**本地指令**支持特定句式、距离和关节角度。输入“帮助”或打开“指令示例”查看更多用法。文字指令在浏览器中处理。开启麦克风后会使用浏览器的语音服务。关闭页面后录制将丢失。
+On the IEC site, the lab checks the AI service when it opens. **AI connected** means you can describe a task in your own words or ask a question. The service receives your request, recent conversation and simulated desk state. Some requests include an image of the simulation. Keep personal details out of the conversation. If you use the microphone, your browser may send audio to its speech service.
+
+在 IEC 网站上，实验室打开时会自动检查 AI 服务。看到 **AI 已连接** 后，可以用自己的话描述任务或提问。AI 服务会收到你的指令、近期对话和模拟桌面信息。部分请求会附上模拟画面的截图。请勿输入个人信息。使用麦克风时，浏览器可能会将音频发送到语音识别服务。
+
+If the service is unavailable, the lab switches to **Local**. Typed commands then stay in the browser. Use the examples above, type **Help** or open **Command ideas**. The same planner, collision checks, previews and replay still work. If a reply is interrupted, review the restored draft before sending it again. **Retry AI** checks the connection without resending drafts or local chat. Your desk and recordings stay in place. Keep the tab open to keep recordings.
+
+连接失败时，实验室会切换到**本地指令**，文字指令只在浏览器中处理。可以使用上表的句式，输入“帮助”或打开“指令示例”。路径规划、碰撞检查、预览和回放仍可使用。若回复中断，请检查输入框中恢复的指令后再发送。**重连 AI** 只会检查连接，不会发送草稿或本地对话，也不会重置桌面或录制。关闭页面后录制将丢失。
 
 ## Deployment
 
-This static edition selects `local` in [deployment.mjs](deployment.mjs). The original AI client remains available in the source. Free-form chat requires an operational relay configured for this origin. Verify the relay and provider before selecting `hosted`. Keep provider keys on the server and out of the site. Local commands use the same motion planner, collision checks, previews and replay as the connected edition.
+[deployment.mjs](deployment.mjs) enables hosted chat only on `https://bnta-iec.github.io`. The [client](agent.mjs) sends requests to `https://bnta-robot-lab-connection.zhinii.chatgpt.site/api/chat`. Forks and locally served downloads use **Local commands** by default. To connect a separate deployment, configure its own relay URL, authorize the deployment origin on that relay and update the origin check. Keep provider keys on the server.
+
+From the repository root, run `node --test tests/local-commands.test.mjs tests/six-connection.test.mjs`. With Playwright and Chrome available, run `node tests/six-connection.browser.mjs` to check the UI. The browser test intercepts requests, so it does not verify the production service.
 
 Adapted from Christopher Hansen's [BNTA Robotics](https://github.com/zhinii/bnta-robotics/tree/2b769bbb7feb566575e52f1a0097e927cfd04722/six-axis-agent). The desk simulation uses a scaled [FAIRINO FR5 model](assets/fr5-provenance.json). See the [software license](LICENSE) and [shared library notices](../README.md#credits).

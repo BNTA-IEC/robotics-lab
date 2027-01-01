@@ -1,17 +1,17 @@
 import { initialState, snapshot, applyStep, CATALOG, objectPosture, restingFace, objectLocation, previewSteps, inHolder, footprint, graspWidth } from './world.mjs?v=rulers-20261210-1';
-import { askAgent, validateConnection, DEFAULTS } from './agent.mjs?v=rulers-20261210-1';
+import { askAgent, validateConnection, DEFAULTS } from './agent.mjs?v=iec-chat-1';
 import { createScene } from './scene.mjs?v=rulers-20261210-1';
 import { createSpeech } from './speech.mjs?v=rulers-20261210-1';
-import { words, challenges } from './i18n.mjs?v=rulers-20261210-1';
+import { words, challenges } from './i18n.mjs?v=iec-chat-1';
 import { createTimedChallenge, formatChallengeTime } from './timed-challenge.mjs?v=rulers-20261210-1';
 import { precisionCommand } from './precision-command.mjs?v=rulers-20261210-1';
 import { setupKeyboardLayout } from './keyboard-layout.mjs?v=rulers-20261210-1';
-import deployment from './deployment.mjs?v=rulers-20261210-1';
+import deployment from './deployment.mjs?v=iec-chat-1';
 import {localExamples} from './local-commands.mjs';
 import { initializeConnection } from './connection.mjs?v=rulers-20261210-1';
 import {checkTaskOutcome,dropCompletion} from './task-intent.mjs?v=rulers-20261210-1';
 import {rulerCompletion} from './rulers.mjs?v=rulers-20261210-1';
-const localMode=deployment?.mode==='local',serverMode=deployment?.mode==='school',hostedMode=deployment?.mode==='hosted',managedConnection=localMode||serverMode||hostedMode;
+const localOnly=deployment?.mode==='local',serverMode=deployment?.mode==='school',hostedMode=deployment?.mode==='hosted',managedConnection=localOnly||serverMode||hostedMode;
 
 const $=id=>document.getElementById(id);
 // API tokens are not website passwords. Keep Chrome's password-manager
@@ -22,7 +22,7 @@ const requestedLanguage=new URLSearchParams(location.search).get('lang');
 if(['en','zh'].includes(requestedLanguage))language=requestedLanguage;
 let connectionFailed=false,connecting=false,connectionJob=null,connectionAttempt=0;
 let state=initialState(0,'desk'),connection=null,busy=false,epoch=0,abort=null,history=[],activity='',view=null,undo=[],worker=null,workerReject=null,challengeIndex=0;
-if(localMode)connection={local:true};
+if(localOnly)connection={local:true};
 let previewData=null,previewResolve=null,settling=null;
 const timed=createTimedChallenge();
 const levelHistories=new Map();
@@ -56,7 +56,7 @@ function trimConversation(){
 }
 function add(role,content,{key,vars,error=false,image=false}={}){
   if(['resetDone','change','schoolKeyNote','hostedKeyNote'].includes(key))archiveExchange();
-  if(key==='connected')$('messages').querySelector('[data-key="welcome"]')?.remove();
+  if(['connected','aiConnected','aiFallback'].includes(key))$('messages').querySelector('[data-key="welcome"]')?.remove();
   const log=$('messages'),follow=role==='user'||log.scrollHeight-log.scrollTop-log.clientHeight<48;
   const el=document.createElement('div');el.className='message '+role+(error?' error':'');
   const who=document.createElement('div');who.className='who';who.textContent=t(role==='user'?'you':role==='system'?'system':'robot')+(image?' · '+t('sceneImageUsed'):'');if(image)el.dataset.image='true';
@@ -123,8 +123,9 @@ function renderTimed(){
   }
   $('timed-start').hidden=run.attemptMs!==null;$('timed-start').disabled=busy||connecting||view?.modelState!=='ready';
   $('timed-start').textContent=t('timedStart');
-  $('connection-retry').hidden=!!connection||!managedConnection||connecting;
-  $('connection-retry').disabled=busy||connecting;
+  $('connection-retry').hidden=connecting||!managedConnection||(hostedMode?!connection?.local:!!connection);
+  $('connection-retry').disabled=busy||connecting||speech.active;
+  if(hostedMode)$('connection-retry').textContent=t('retryAI');
   $('timed-finish').hidden=!run.recording;$('timed-finish').disabled=busy;
   $('timed-replay').hidden=!review||!run.moves;
   $('timed-replay').disabled=busy||!view;
@@ -172,14 +173,17 @@ function refresh(){
   $('send').textContent=t(!connection&&!managedConnection?'connect':timed.summary().canEdit?'continueSend':'send');$('send').disabled=busy||connecting||speech.active||(!!connection&&view?.modelState!=='ready');
   $('stop').hidden=!busy||timed.replaying||previewData?.kind==='ready';$('stop').textContent=t('stopRobot');
   $('api-key').disabled=busy||connecting||!!connection;$('prompt').disabled=busy;$('base-url').disabled=busy||connecting;$('model').disabled=busy||connecting;
-  const connectionLabel=connecting?(connectionAttempt>1?'connectionRetrying':'connecting'):connection?'online':connectionFailed?'cantConnect':'offline';
-  $('connection-state').textContent=t(localMode?'localMode':connectionLabel,{attempt:connectionAttempt});
-  if(localMode){
+  const connectionLabel=hostedMode?(connecting?'aiConnecting':connection?.hosted?'aiOnline':'aiLocal')
+    :localOnly?'localMode':connecting?(connectionAttempt>1?'connectionRetrying':'connecting'):connection?'online':connectionFailed?'cantConnect':'offline';
+  $('connection-state').textContent=t(connectionLabel,{attempt:connectionAttempt});
+  $('connection-state').classList.toggle('online',!!connection&&!connection.local&&!connecting);
+  $('local-help').hidden=!localOnly&&!hostedMode;
+  $('local-help').textContent=t(localOnly?'localHelp':connection?.local&&!connecting?'fallbackHelp':'aiHelp');
+  if(connection?.local){
     $('reconnect').hidden=true;
-    $('local-help').hidden=false;
     $('challenge').textContent=t('exampleCommand');
   }
-  if(managedConnection){$('input-label').textContent=t('messageLabel');$('input-label').htmlFor='prompt';$('input-label').classList.add('sr-only');$('key-note').hidden=true;}$('connection-state').classList.toggle('online',!!connection);
+  if(managedConnection){$('input-label').textContent=t('messageLabel');$('input-label').htmlFor='prompt';$('input-label').classList.add('sr-only');$('key-note').hidden=true;}
   $('activity').textContent=activity&&activity!=='connecting'&&!previewData?t(activity):'';
   $('preview-panel').hidden=!previewData;
   if(previewData){$('preview-panel').dataset.kind=previewData.kind;$('preview-heading').textContent=t(previewData.kind==='ready'?'previewReviewTitle':'previewBlockedTitle');$('preview-run').hidden=previewData.kind!=='ready';$('preview-dismiss').textContent=t(previewData.kind==='ready'?'previewCancel':'previewDismiss');$('preview-description').textContent=t(previewData.kind==='ready'?'previewReady':previewData.kind==='collision'?'previewCollision':previewData.kind==='reach'?'previewReach':'previewPlacement',{object:previewData.blocker?name(previewData.blocker):t('collisionSurface')});}
@@ -229,8 +233,19 @@ function cancel(announce=true){
 async function request(question,id,feedback){
   abort=new AbortController();const controller=abort;let timedOut=false;
   const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-    try{return await askAgent(connection,{question,language,history,scene:perception(),feedback,captureScene:()=>{status('looking');return view?.capture();}},controller.signal);}
-  catch(error){if(id===epoch&&timedOut)throw Error('timeout');throw error;}
+  try{return await askAgent(connection,{question,language,history,scene:perception(),feedback,retryTransport:!hostedMode,captureScene:()=>{status('looking');return view?.capture();}},controller.signal);}
+  catch(error){
+    if(id===epoch&&connection?.hosted&&(timedOut||error instanceof TypeError||error instanceof SyntaxError||
+      ['auth','network','quota','model','provider','requestError','response'].includes(error.message))){
+      // Don't interpret a failed AI instruction as a different local command.
+      // Restore it for review. Retry AI only tests the connection.
+      if(!$('prompt').value)$('prompt').value=question;
+      useLocal('aiInterrupted');
+      return null;
+    }
+    if(id===epoch&&timedOut)throw Error('timeout');
+    throw error;
+  }
   finally{clearTimeout(timer);if(abort===controller)abort=null;}
 }
 function prepare(actions){
@@ -319,9 +334,23 @@ function reportError(error){
   if(['reach','blocked'].includes(key)&&['place','transfer'].includes(error.action?.type)&&error.action?.orientation?.slice(0,2).some(v=>Math.abs(v)>.1)){const vars={object:name(errorObject),angles:error.action.orientation.map(v=>Math.round(v)).join('°, ')+'°'};say('tiltedPlacement',vars,'assistant',true);return t('tiltedPlacement',vars);}
   say(key,{},'assistant',true);return t(key);
 }
+function setConnection(next){
+  // A chat context belongs to its current mode, including per-level saves.
+  // Keep visible messages, simulated poses and recordings across switches.
+  if(!!connection?.local!==!!next.local){
+    history=[];levelHistories.clear();challengeIndex=0;
+  }
+  connection=next;
+}
+function useLocal(reason){
+  setConnection({local:true});
+  connectionFailed=false;
+  say(reason,{},'system');
+}
 async function connect({autofocus=true}={}){
-  if(localMode){connection={local:true};refresh();return;}
+  if(localOnly){refresh();return;}
   if(connectionJob)return connectionJob;
+  $('connection-menu').open=false;
   connectionFailed=false;connecting=true;connectionAttempt=0;refresh();
   // Connection setup belongs to the page, not a robot task. Level/language/reset
   // controls may cancel motion without aborting this shared connection request.
@@ -329,12 +358,16 @@ async function connect({autofocus=true}={}){
     try{
       const candidate=serverMode?{server:true}:hostedMode?{hosted:true}:validateConnection({base:$('base-url').value.trim(),model:$('model').value.trim(),key:$('api-key').value});$('api-key').value='';
       const response=await initializeConnection(signal=>askAgent(candidate,{question:'connection_check',language,history:[],scene:{objects:[]},retryTransport:false},signal),{
+        ...(hostedMode?{attempts:1,timeoutMs:15000}:{}),
         onAttempt:attempt=>{connectionAttempt=attempt;refresh();},
       });
       if(response.actions.length)throw Error('response');
-      connection=candidate;if(!managedConnection)try{localStorage.setItem('six-axis-settings',JSON.stringify({base:candidate.base,model:candidate.model}));}catch{}
-      say('connected');
-    }catch(error){connectionFailed=true;if(error.message==='connectionTimeout')say('connectionTimeout',{},'assistant',true);else if(error instanceof TypeError||error.message==='provider')say('connectionUnavailable',{},'assistant',true);else reportError(error);}
+      setConnection(candidate);if(!managedConnection)try{localStorage.setItem('six-axis-settings',JSON.stringify({base:candidate.base,model:candidate.model}));}catch{}
+      if(hostedMode)say('aiConnected',{},'system');else say('connected');
+    }catch(error){
+      if(hostedMode){useLocal('aiFallback');return;}
+      connectionFailed=true;if(error.message==='connectionTimeout')say('connectionTimeout',{},'assistant',true);else if(error instanceof TypeError||error.message==='provider')say('connectionUnavailable',{},'assistant',true);else reportError(error);
+    }
   });
   try{await connectionJob;}
   finally{connecting=false;connectionJob=null;refresh();if(autofocus&&!busy)focusInput(connection?$('prompt'):managedConnection?$('send'):$('api-key'));}
@@ -351,7 +384,7 @@ async function send(question){
   let feedback,response,prepared,intention;const initialHeld=state.held;
   try{
     for(let attempt=0;attempt<2;attempt++){
-      response=explicit||await request(question,id,feedback);if(id!==epoch)return;
+      response=explicit||await request(question,id,feedback);if(id!==epoch||!response)return;
       if(response.imageStatus==='unavailable')say('visionUnavailable');
       if(!response.actions.length)break;
       status('planning');
@@ -470,7 +503,7 @@ $('reconnect').addEventListener('click',()=>{
 $('mic').addEventListener('click',()=>speech.start($('prompt').value));
 $('challenge').addEventListener('click',()=>{
   speech.abort();
-  const examples=localMode?localExamples[language]:challenges[language];
+  const examples=connection?.local?localExamples[language]:challenges[language];
   $('prompt').value=state.kit!=='blocks'?examples[challengeIndex++%examples.length]:(language==='en'?'Stack blue on red and yellow on blue, then put everything back.':'把蓝色方块放在红色上，再把黄色放在蓝色上，最后全部放回原位。');
   $('prompt').focus();
 });
@@ -484,6 +517,6 @@ setupKeyboardLayout({window,document,onChange:active=>{
   refresh();
   if(active)requestAnimationFrame(scrollConversation);
 }});
-say(localMode?'localWelcome':'welcome');refresh();
-Object.defineProperty(window,'robotLabSnapshot',{value:()=>structuredClone({scene:perception(),busy,connecting,connectionAttempt,connected:!!connection,language,listening:speech.active,timed:timed.summary()})});
-if(managedConnection&&!localMode)void connect({autofocus:false});
+say(localOnly?'localWelcome':'welcome');refresh();
+Object.defineProperty(window,'robotLabSnapshot',{value:()=>structuredClone({scene:perception(),busy,connecting,connectionAttempt,connected:!!connection&&!connection.local,local:!!connection?.local,language,listening:speech.active,timed:timed.summary()})});
+if(managedConnection&&!localOnly)void connect({autofocus:false});

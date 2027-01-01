@@ -1,5 +1,11 @@
 export const words={
  en:{
+  aiConnecting:'Connecting…',aiOnline:'AI connected',aiLocal:'Local',retryAI:'Retry AI',
+  aiHelp:'AI chat shares your messages, recent chat and the simulated desk with the AI service. Some requests include an image of the simulation. Leave out personal details.',
+  aiConnected:'AI chat is ready. Try “Put the red book on the left side of the shelf”. Leave out personal details.',
+  aiFallback:'AI chat is unavailable. You can still use local commands. Type “Help” for examples or choose Retry AI.',
+  aiInterrupted:'AI chat stopped responding. Nothing moved. Your message is back in the box. Edit it for local commands or choose Retry AI, then press Send.',
+  fallbackHelp:'Typed commands now stay in the browser. Type “Help” for examples. Retry AI checks the connection without sending your draft or local messages.',
   localMode:'Local commands',exampleCommand:'Insert an example',
   localHelp:'Typed commands run in this browser. Try one instruction at a time. Open Command ideas for examples. Free-form AI chat is unavailable in this edition.',
   localWelcome:'Try “Put the red book on the left side of the shelf”. Check the preview, then choose Run movement. Type “Help” for more commands.',
@@ -93,6 +99,12 @@ export const words={
   mic:'Dictate a command',micStop:'Finish dictation',listening:'Listening… tap the microphone to finish.',speechReady:'Review the words above, then press Send.',speechUnavailable:'Speech recognition isn’t available in this browser. Open the page in a supported browser, or type your command.',speechDenied:'Microphone or speech permission was denied. Allow it in your browser’s site settings, or type your command.',speechEmpty:'I didn’t hear a command. Tap the microphone and try again, or type it.',speechDevice:'I couldn’t start the microphone. Check that a working microphone is connected and available.',speechNetwork:'The browser’s speech service could not complete recognition. Check the connection or type your command.',speechNote:'Dictation uses your browser’s speech service. Review before sending.'
  },
  zh:{
+  aiConnecting:'连接中…',aiOnline:'AI 已连接',aiLocal:'本地指令',retryAI:'重连 AI',
+  aiHelp:'AI 服务会收到你的消息、近期对话和模拟桌面信息。部分请求会附上模拟画面的截图。请勿输入个人信息。',
+  aiConnected:'已连接 AI。试试输入“把红书放在整理架左边”。请勿输入个人信息。',
+  aiFallback:'暂时无法连接 AI，已切换到本地指令。输入“帮助”查看示例，或点击“重连 AI”。',
+  aiInterrupted:'AI 未能回复，机械臂没有移动。指令已放回输入框。你可以改用本地指令，或点击“重连 AI”后再发送。',
+  fallbackHelp:'文字指令现在只在浏览器中处理。输入“帮助”查看示例。点击“重连 AI”只会检查连接，不会发送草稿或本地对话。',
   localMode:'本地指令',exampleCommand:'插入示例',
   localHelp:'输入的文字指令在浏览器中处理。每次输入一条指令，可在下方查看示例。此版本暂不支持 AI 自由对话。',
   localWelcome:'试试输入“把红书放在整理架左边”。查看动作预览，确认后再执行。输入“帮助”可查看更多指令。',

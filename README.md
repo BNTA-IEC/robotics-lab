@@ -18,10 +18,10 @@ Three browser simulations let students control an arm, give a robot instructions
 
 - Use a WebGL 2 browser. A laptop or tablet gives more space for controls and the 3D view. Select the BNTA tree in any lab to return to the collection.
 - Robot Arm Lab and Six Axis Agent support English and Chinese. Home Helper Lab uses English controls.
-- **Six Axis Agent uses local commands.** It recognizes the supported phrases in English and Chinese. Free-form AI chat is unavailable on this deployment. Optional dictation uses your browser's speech service.
+- **Six Axis Agent** checks the BNTA Qwen connection on IEC Pages. Look for **AI connected** before using free-form chat. In **Local** mode, use the [English and Chinese command examples](six-axis-agent/README.md) or choose **Retry AI**. Forks and local copies start in local mode. Optional dictation uses your browser's speech service.
 - Save Robot Arm Lab and Home Helper Lab files before leaving. Six Axis recordings stay in the current page session. This collection contains the student tools only.
 
-建议使用支持 WebGL 2 的电脑或平板浏览器。点击各项目左上角的校徽可返回首页。前两个项目支持中英文，家庭机器人助手使用英文界面。六轴机械臂助手在本地识别中英文指令，当前未开启 AI 自由对话。离开前请保存机械臂实验室和家庭机器人助手的文件，六轴录制仅在本次页面会话中保留。
+建议使用支持 WebGL 2 的电脑或平板浏览器。点击各项目左上角的校徽可返回首页。前两个项目支持中英文，家庭机器人助手使用英文界面。六轴机械臂助手显示“AI 已连接”后即可自由对话。若显示“本地指令”，可按中英文示例操作或选择“重连 AI”。下载和派生版本默认使用本地指令。离开前请保存机械臂实验室和家庭机器人助手的文件，六轴录制仅在本次页面会话中保留。
 
 ## Run and maintain
 
