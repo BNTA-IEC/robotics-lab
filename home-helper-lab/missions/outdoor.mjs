@@ -1,4 +1,5 @@
 import { gardenView, lawnView, paneView } from './outdoor-scenes.mjs';
+import { gardenRig, paneRig, lawnRig } from './outdoor-rig.mjs';
 import { beds, jawHeight, laneY, laneCount, pad, finishArea, cutter, obstacles, path, heading } from './outdoor-layout.mjs';
 
 const command = (id,label,hint,group='Move') => ({id,label,hint,group});
@@ -12,10 +13,11 @@ const busy = 'Already released. Choose a movement.';
 const unknown = 'That command is unavailable on this robot.';
 
 const weed = {
+  rig:gardenRig,
   id:'weed',title:'Pull a garden weed',robot:'Cartesian gantry',room:'Vegetable garden',
   goal:'Pull the yellow dandelion and carry it into the front-right tub.',
   hazard:'Clear the blue hose and lift the whole root over the lettuce.',
-  park:'Raise and open the tool at the back-right corner, then lock the carriage.',
+  park:'Raise and open the tool at the back-right corner, then lock it in place.',
   params:[
     param('height','Bridge height',46,72,2,62,'The raised tips hang 32 cm below the bridge. The root adds another 14 cm.'),
     param('gap','Opening',2,12,1,7,'The root is 3 cm thick. Its crown is 6 cm across.'),
@@ -26,7 +28,7 @@ const weed = {
     tool('fork','Weeding fork','Set the tine gap between the root and crown widths. The fork locks under the crown.')
   ],
   commands:[
-    command('unlock','Unlock','Release the carriage at its corner.','Control'),
+    command('unlock','Unlock','Release the parking lock at the back-right corner.','Control'),
     command('left','Slide left','Move one column toward the hose.'),
     command('right','Slide right','Move one column toward the tub side.'),
     command('front','Move forward','Move one row toward the front of the bed.'),
@@ -35,7 +37,7 @@ const weed = {
     command('hold','Grip root','Engage the tool below the crown.','Tool'),
     command('up','Lift','Raise the tool and anything it holds.'),
     command('drop','Release','Release over the collection tub.','Tool'),
-    command('park','Lock carriage','Lock the raised carriage in its home corner.','Control')
+    command('park','Lock at home','Lock the raised tool in its home corner.','Control')
   ],
   example:{design:{tool:'jaws',height:62,gap:7,depth:7},
     steps:['unlock','left','front','down','hold','up','right','front','drop','back','back','park']},
@@ -43,11 +45,11 @@ const weed = {
   step(s,c,d){
     if(!d.tool)return fail(s,'Choose a weeding tool first.');
     const high=jawHeight(d), raised=s.y===high;
-    if(c==='unlock')return s.locked?move(s,{locked:0},'Carriage released. The weed is in the middle of the bed.',350):fail(s,busy);
+    if(c==='unlock')return s.locked?move(s,{locked:0},'Parking lock released. The weed is in the middle of the bed.',350):fail(s,busy);
     if(s.locked)return fail(s,lock);
     if(c==='park'){
       if(!point(s,54,-34)||!raised||s.held)return fail(s,'Return to the back-right corner with the empty tool raised.');
-      return move(s,{locked:1},'Carriage locked at home.',350);
+      return move(s,{locked:1},'Tool locked at home.',350);
     }
     if(c==='down'){
       if(!raised)return fail(s,'The tool is already lowered.');
@@ -73,19 +75,19 @@ const weed = {
     if(c==='drop'){
       if(!s.held||!raised)return fail(s,'Lift the secured weed first.');
       if(!point(s,54,34))return fail(s,'Release here and the weed misses the tub. Move to the front-right corner.');
-      return move(s,{held:0,delivered:1,wy:-2},'Weed collected. Return the slides to the back-right corner.');
+      return move(s,{held:0,delivered:1,wy:-2},'Weed collected. Return the tool to the back-right corner.');
     }
     const delta={left:[-54,0],right:[54,0],front:[0,34],back:[0,-34]}[c];
     if(!delta)return fail(s,unknown);
     if(!raised)return fail(s,'The tips are buried. Lift vertically before moving sideways.');
     const x=s.x+delta[0], z=s.z+delta[1];
-    if(Math.abs(x)>54 || Math.abs(z)>34)return fail(s,'End of the rail. Move the other way.');
+    if(Math.abs(x)>54 || Math.abs(z)>34)return fail(s,'Edge of the bed. Move the other way.');
     // The lowest part of the root sweeps a line between the two carriage stations.
     const clearance=s.y-(s.held?14:0);
     for(const [bx,bz,h,r,name] of beds){
       const dx=bx-Math.max(Math.min(s.x,x),Math.min(bx,Math.max(s.x,x)));
       const dz=bz-Math.max(Math.min(s.z,z),Math.min(bz,Math.max(s.z,z)));
-      if(clearance<=h && Math.hypot(dx,dz)<r+3)return fail(s,'Only '+clearance+' cm of clearance. The '+name+' is '+h+' cm high. Raise the bridge or reroute.');
+      if(clearance<=h && Math.hypot(dx,dz)<r+3)return fail(s,'Only '+clearance+' cm of clearance. The '+name+' is '+h+' cm high. '+(d.rig?'Reroute around it.':'Raise the bridge or reroute.'));
     }
     if(point({x,z},54,34)&&clearance<=5)return fail(s,'The root catches the 5 cm lip. Raise the bridge.');
     return move(s,{x,z,...(s.held?{wx:x,wz:z}:{})},
@@ -93,13 +95,14 @@ const weed = {
   },
   status(s){
     return {done:!!s.delivered,parked:!!s.locked,message:s.delivered?
-      (s.locked?'Weed collected and carriage parked.':'Return to the back-right corner and lock.'):
+      (s.locked?'Weed collected and tool parked.':'Return to the back-right corner and lock.'):
       s.locked?'Unlock to leave the parking corner.':s.held?'Lift the whole root and move it to the tub.':
-      point(s,0,0)?'Dig, secure the root, then lift.':'Align both slides with the yellow flower.'};
+      point(s,0,0)?'Dig, secure the root, then lift.':'Centre the tool on the yellow flower.'};
   },scene:gardenView
 };
 
 const glass = {
+  rig:paneRig,
   id:'glass',title:'Clean the exterior glass',robot:'Glass climber',room:'Garden window',
   goal:'Wipe the marked pane in full horizontal strips, then return to the yellow corner.',
   hazard:'The left latch projects into the lane. Keep the tether slack and leave no gaps between strips.',
@@ -114,7 +117,7 @@ const glass = {
     tool('edge','Edge pad','A narrow vertical pad keeps the body clear of the latch. Align the offset edge carefully.')
   ],
   commands:[
-    command('start','Start wiping','Start the pad while suction holds the climber.','Tool'),
+    command('start','Start wiping','Start the pad while suction holds it against the pane.','Tool'),
     command('up','Climb to top','Travel vertically to the highest lane.'),
     command('right','Cross right','Traverse the pane toward the divider.'),
     command('left','Cross left','Traverse toward the latch side.'),
@@ -168,6 +171,7 @@ const glass = {
 };
 
 const mow = {
+  rig:lawnRig,
   id:'mow',title:'Mow around the apple tree',robot:'Mowing rover',room:'Lawn',
   goal:'Mow the eight marked strips around the tree and return to the charger.',
   hazard:'Avoid the trunk, flowerbed and red ball. The entire deck and buffer must fit.',

@@ -1,5 +1,5 @@
 import {parcelScene, pantryScene, waterScene} from './indoor-scenes.mjs';
-import {shoulder,wrist,jawReach} from './indoor-layout.mjs';
+import {shoulder,wrist,jawReach,parcelRig,pantryRig,waterRig} from './indoor-layout.mjs';
 
 const slider=(key,label,min,max,step,value,hint)=>({key,label,min,max,step,value,hint,unit:'cm'});
 const move=(id,label,hint,group='Move')=>({id,label,hint,group});
@@ -15,24 +15,25 @@ const release=action('release','Release','Set the load on a support before letti
 // Dimensions are in centimetres. y always denotes the bottom of a carried
 // object, so the same support tests work for side and top contact.
 const parcel={
+ rig:parcelRig,
  id:'parcel', title:'Bring the parcel inside', robot:'Mobile manipulator',room:'Entryway',
  goal:'Move the parcel from the outside mat to the bench on the left.',
  hazard:'Stay clear of the red boots and retract before driving. The door is open.',
- park:'Return to the amber bay on the right with the slide in and the empty lift at 26 cm.',
+ park:'Return to the amber bay on the right with the empty tool retracted at 26 cm.',
  params:[
    slider('reach','Slide reach',50,90,5,80,'Reach 75 cm with the slide and attachment combined.'),
    slider('lift','Lift limit',35,70,5,55,'The bench is 43 cm high. Leave room to pass above it.')
  ],
- tools:cargo('Grip both sides. The fingers add 15 cm of forward reach.','Lift by the flat top. The cup sits directly under the slide tip.'),
+ tools:cargo('Grip both sides. The fingers add 15 cm of forward reach.','Lift by the flat top. The cup sits directly under the wrist.'),
  commands:[
    move('left','Drive left','Move one bay to the left.'),
    move('right','Drive right','Move one bay to the right.'),
    move('forward','Drive forward','Travel from the bench row toward the doorway.'),
    move('back','Drive back','Return from the doorway to the bench row.'),
-   move('out','Extend','Slide toward the loading point, up to 75 cm.'),
-   move('in','Retract','Pull the slide back to the base.'),
-   move('up','Lift','Raise the slide to its design limit.'),
-   move('down','Lower','Lower to the local support, or to 26 cm with the slide in.'),
+   move('out','Extend','Reach toward the loading point, up to 75 cm.'),
+   move('in','Retract','Pull the tool back to the base.'),
+   move('up','Lift','Raise the tool to its design limit.'),
+   move('down','Lower','Lower to the local support, or to 26 cm when retracted.'),
    grip,release
  ],
  example:{design:{tool:'jaws',reach:80,lift:55},steps:['left','forward','out','down','grip','up','in','back','left','out','down','release','in','down','right','right']},
@@ -42,7 +43,7 @@ const parcel={
    const put=s.delivered?atBench:atDoor;
    const surface=atBench?43:1;
    if(['left','right','forward','back'].includes(cmd)){
-     if(s.reach>19)return fail(s,'The slide sticks out. Retract it before driving.');
+     if(s.reach>19)return fail(s,'The tool sticks out. Retract it before driving.');
      const x=s.x+(cmd==='left'?-82:cmd==='right'?82:0);
      const z=s.z+(cmd==='forward'?-68:cmd==='back'?68:0);
      if(Math.abs(x)>82||z>54||z< -14)return fail(s,'That move leaves the entryway. Check the floor markings.');
@@ -50,18 +51,18 @@ const parcel={
      return ok(s,{x,z},z<0?'Facing the parcel mat.':x<0?'Facing the bench.':x>0?'Back in the amber bay.':'In the middle lane facing the door.');
    }
    if(cmd==='out'){
-     if(s.reach!==19)return fail(s,'The slide is already out.');
-     if(!atBench&&!atDoor)return fail(s,s.x===82?'The slide would hit the boots.':'Drive forward to the doorway or left to the bench.');
+     if(s.reach!==19)return fail(s,'The tool is already extended.');
+     if(!atBench&&!atDoor)return fail(s,s.x===82?'The tool would hit the boots.':'Drive forward to the doorway or left to the bench.');
      if(s.y<surface||(s.y===surface&&s.held))return fail(s,'The box would hit the bench edge. Lift above 43 cm before extending.');
      if(put&&!s.held&&s.y<surface+22)return fail(s,'The tool would hit the parcel. Lift first.');
-     const reach=Math.min(75,d.reach+jawReach(d));
+     const reach=d.rig?75:Math.min(75,d.reach+jawReach(d));
      return ok(s,{reach},reach<75?'The slide stops short. The centre is 75 cm away.':'Slide over the loading point.');
    }
    if(cmd==='in'){
      if(s.reach===19)return fail(s,'Already tucked in.');
      if(s.held&&s.y<=surface)return fail(s,'Lift the parcel clear of its support before pulling it back.');
      if(s.y<19)return fail(s,'The tool would hit the chassis. Lift first.');
-     return ok(s,{reach:19},'Slide retracted. The base can move.');
+     return ok(s,{reach:19},'Tool retracted. The base can move.');
    }
    if(cmd==='up'){
      if(s.y>=d.lift)return fail(s,'Lift limit reached. Increase the lift limit if more clearance is needed.');
@@ -97,6 +98,7 @@ const parcel={
 // The cabinet front is at z = 0. The 12 cm deep box needs 6 cm of clearance.
 const heights=[20,28,96,104];
 const pantry={
+ rig:pantryRig,
  id:'pantry',title:'Lower the cereal box',robot:'Pantry lift',room:'Pantry',
  goal:'Move the cereal box from the high shelf to the green serving ledge below.',
  hazard:'Each shelf has a raised lip. Lift the box above the lip before pulling it out.',
@@ -120,7 +122,7 @@ const pantry={
    if(cmd==='up'||cmd==='down'){
      const y=heights[heights.indexOf(s.y)+(cmd==='up'?1:-1)];
      if(!y)return fail(s,'The carriage is already at the end of its rail.');
-     if(y>d.rail)return fail(s,'The rail ends below the '+y+' cm stop. Increase the highest stop.');
+     if(!d.rig&&y>d.rail)return fail(s,'The rail ends below the '+y+' cm stop. Increase the highest stop.');
      if(!s.inside&&s.held&&d.travel<=24)return fail(s,'The back of the carton clips the shelf. Pull more than 24 cm clear.');
      if(Math.max(y,s.y)===96){
        if(s.inside)return fail(s,'The shelf is in the path. Pull out before changing shelves.');
@@ -159,6 +161,7 @@ const levels=[11,17,38];
 const stations=[-43,0,32];
 const direction=(x,y,z)=>({x,y,z});
 const water={
+ rig:waterRig,
  id:'water',title:'Water the herbs',robot:'Six-axis arm',room:'Kitchen',
  goal:'Fill the pitcher under the tap, water the basil and return the empty pitcher to its rest.',
  hazard:'Travel low under the spout, then lift in the centre to clear the plant.',
@@ -198,9 +201,11 @@ const water={
      if(s.y===11&&s.x!==x)return fail(s,'The pitcher rest is in the way. Lift one level before swinging.');
      if(x<0&&y!==17)return fail(s,'The tap blocks this move. Travel below the spout at the middle height.');
      if(x>0&&y!==38)return fail(s,'The pot and leaves are in the way. Swing over from the highest level.');
-     const to=wrist({...s,x,y});
-     const need=Math.hypot(...to.map((n,i)=>n-shoulder[i]));
-     if(need>d.upper+d.fore)return fail(s,'This station needs '+Math.ceil(need)+' cm of combined arm length. Increase the reach.');
+     if(!d.rig){
+       const to=wrist({...s,x,y});
+       const need=Math.hypot(...to.map((n,i)=>n-shoulder[i]));
+       if(need>d.upper+d.fore)return fail(s,'This station needs '+Math.ceil(need)+' cm of combined arm length. Increase the reach.');
+     }
      return ok(s,{x,y},x<0?'Under the tap.':x>0?'Above the basil.':y===11?'At the pitcher rest.':y===17?'At tap height in the centre.':'At plant height in the centre.');
    }
    if(cmd==='grip'){

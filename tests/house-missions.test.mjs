@@ -114,7 +114,7 @@ test('a saved house restores all eight programs independently and recomputes com
 test('invalid project identity, missing missions and malformed designs or programs are rejected',()=>{
   const book=completedBook();
   for(const data of [null,{},[],false,{...book,type:'classic'},{...book,version:'1'},
-    {...book,version:2},{...book,missions:null},{...book,missions:[]}]){
+    {...book,version:3},{...book,missions:null},{...book,missions:[]}]){
     assert.throws(()=>validate(data,catalog));
   }
   for(const m of catalog){

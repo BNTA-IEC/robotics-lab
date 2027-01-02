@@ -1,4 +1,4 @@
-import {shoulder,socketDepth,wrist,jawReach} from './indoor-layout.mjs';
+import {shoulder,socketDepth,wrist,jawReach,mounting,parcelRig,pantryRig,pantryDepth,waterRig} from './indoor-layout.mjs';
 
 const teal=0x137d79, aqua=0x26ac9f, ink=0x213849, rubber=0x30424d, gold=0xffb52e;
 const ivory=0xfff3d8,sage=0x80a999,deep=0x467867,walnut=0xa86e43,soil=0x774631;
@@ -109,15 +109,19 @@ function frontHall(g){
   }
   g.plant(p,110,.2,-29,42);
 }
-export function parcelScene(g,d){
-  const {root,box,group,cyl}=g,metal=steel(g);
-  frontHall(g);
-  const load=group(root);
-  box(load,0,11,0,28,22,22,0xd49353,.65);
-  box(load,0,11,0,6,22.2,22.3,0xf8ce8e);
-  box(load,7,13,11.25,7,6,.35,white);
-  for(const x of [4.5,5.5,7,7.6,9,9.8])box(load,x,13,11.54,.35,4,.2,ink);
-  const chassis=group(root),slide=group(chassis),car=group(slide),head=group(car);
+// The support runs along local -Y from the shoulder to its mounting surface.
+function stand(g,parent,x,y,z,h,rotation=0){
+  const p=g.group(parent,x,y,z),metal=steel(g);
+  p.name='shoulder';
+  p.rotation.x=rotation;
+  g.box(p,0,-h+1,0,13,2,13,ink,1);
+  for(const i of [-5,5])for(const j of [-5,5])g.cyl(p,i,-h+2,j,.72,.85,metal);
+  g.cyl(p,0,-h/2,0,4.8,h-2,teal,3.7);
+  g.cyl(p,0,-2,0,4.8,1.3,metal);
+  g.cyl(p,0,-.9,0,4.5,1,aqua);
+}
+function wheeledDeck(g,chassis){
+  const {box,cyl}=g,metal=steel(g);
   shade(g,chassis,0,.6,0,52,45);
   box(chassis,0,9,0,41,11,38,ink,3);
   box(chassis,0,15,0,41,8,38,teal,3);
@@ -128,12 +132,63 @@ export function parcelScene(g,d){
     cyl(chassis,x*1.17,7.4,z,2,.8,ink).rotation.z=swing;
   }
   box(chassis,0,10,19.1,19,1.6,.36,0xffe691,.2);
-  const pad=d.tool==='cup';
+}
+function trackedDeck(g,chassis){
+  const {box,cyl}=g,metal=steel(g);
+  shade(g,chassis,0,.6,0,63,51);
+  box(chassis,0,11,0,39,16,41,teal,3);
+  box(chassis,0,18,0,40,3,40,aqua,1.2);
+  box(chassis,0,9,20.5,20,2,.6,ivory,.3);
+  for(const i of [-1,1]){
+    box(chassis,i*23,8,0,9,15,46,rubber,4);
+    for(const z of [-14,0,14]){
+      cyl(chassis,i*27.5,8,z,5.6,.8,ink).rotation.z=swing;
+      cyl(chassis,i*28,8,z,3.6,1,metal).rotation.z=swing;
+      cyl(chassis,i*28.5,8,z,2,1,teal).rotation.z=swing;
+    }
+    for(let z=-20;z<=20;z+=4)box(chassis,i*23,15.8,z,9,1,2,ink,.4);
+  }
+}
+function parcelArm(g,d,head){
+  const {root,box,group}=g,metal=steel(g),chassis=group(root);
+  if(d.rig){
+    const {origin}=mounting(parcelRig,d);
+    head.name='socket';
+    if(d.rig.base==='tracks')trackedDeck(g,chassis);
+    else wheeledDeck(g,chassis);
+    const [x,y,z]=origin({x:0,z:0},d);
+    stand(g,chassis,x,y,z,y-19.5);
+    return s=>{
+      chassis.position.set(s.x,0,s.z);
+      head.position.set(...parcelRig.tip(s,d));
+    };
+  }
+  wheeledDeck(g,chassis);
+  const slide=group(chassis),car=group(slide);
+  car.add(head);
   const hit=28;
   frame(g,chassis,slide,0,19,12,d.lift+hit-11);
   for(const x of [-1,1])box(chassis,x*7,19.8,11,5,3,9,rubber,.7);
   // Nested telescoping sections run along -Z from the lift carriage.
   const segments=[0,1,2,3].map(i=>box(slide,0,0,0,8-i,7-i,d.reach/4+3,i%2?metal:ink,.45));
+  return s=>{
+    chassis.position.set(s.x,0,s.z);
+    slide.position.y=s.y+hit;
+    const z=-s.reach+jawReach(d);
+    car.position.z=z;
+    segments.forEach((obj,i)=>obj.position.z=9+(z-9)*(i+.5)/4);
+  };
+}
+export function parcelScene(g,d){
+  const {root,box,group,cyl}=g,metal=steel(g);
+  frontHall(g);
+  const load=group(root);
+  box(load,0,11,0,28,22,22,0xd49353,.65);
+  box(load,0,11,0,6,22.2,22.3,0xf8ce8e);
+  box(load,7,13,11.25,7,6,.35,white);
+  for(const x of [4.5,5.5,7,7.6,9,9.8])box(load,x,13,11.54,.35,4,.2,ink);
+  const head=group(root),place=parcelArm(g,d,head);
+  const pad=d.tool==='cup';
   box(head,0,0,0,7,7,5,teal,.7);
   let clamp=()=>{};
   if(pad){
@@ -147,11 +202,7 @@ export function parcelScene(g,d){
     clamp=movingPads(g,fingers,28,9,24);
   }
   return {span:403,target:[0,42,-12],view:[5,9,12],update(s){
-    chassis.position.set(s.x,0,s.z);
-    slide.position.y=s.y+hit;
-    const z=-s.reach+jawReach(d);
-    car.position.z=z;
-    segments.forEach((obj,i)=>obj.position.z=9+(z-9)*(i+.5)/4);
+    place(s);
     clamp(s.held);
     // The load stays on its support until the gripping animation finishes.
     if(s.held>=1)load.position.set(s.x,s.y,s.z-s.reach);
@@ -218,12 +269,40 @@ function cerealBox(g){
   box(p,0,11.5,6.95,12,1,.6,0x7fa6b7);
   return p;
 }
-export function pantryScene(g,d){
-  const {root,box,cyl,group}=g;
-  pantryInterior(g);
-  const car=group(root),attach=group(car);
+function pantryArm(g,d,attach){
+  const {root,box,group,cyl}=g;
+  if(d.rig){
+    const {origin}=mounting(pantryRig,d);
+    const [x,y,z]=origin({y:0},d);
+    const base=group(root,x,y,z);
+    if(d.rig.base==='post')stand(g,base,0,0,0,y);
+    else if(d.rig.base==='rail'){
+      const cage=group(base,-x,0,-z);
+      frame(g,root,cage,x,2,10,127);
+      box(root,x,2,10,18,4,19,teal,1.2);
+      stand(g,base,0,0,0,5.5,swing);
+    }else{
+      base.name='shoulder';
+      box(base,0,0,1-z,3,25,2,ink,.4);
+      for(const h of [-10,10])cyl(base,0,h,2-z,.8,.9,steel(g)).rotation.x=swing;
+      cyl(base,0,0,-3.5,4.3,7,teal).rotation.x=swing;
+      cyl(base,0,0,-1.5,4.6,1.2,steel(g)).rotation.x=swing;
+    }
+    // Mount the head centrally on the front of the tool so either side of
+    // the cupboard can carry the robot without crossing through the box.
+    const socket=group(root);
+    socket.name='socket';
+    socket.add(attach);
+    attach.position.z=-20;
+    box(socket,0,0,-3,7,7,8,teal,.8);
+    return s=>{
+      base.position.set(...origin(s,d));
+      socket.position.set(...pantryRig.tip(s,d));
+    };
+  }
+  const car=group(root);
+  car.add(attach);
   const railX=-34,depth=d.travel-18;
-  const load=cerealBox(g);
   frame(g,root,car,railX,2,depth+7,d.rail+18);
   box(root,railX,2,depth+7,18,4,19,teal,1.2);
   for(const mark of [20,28,96,104]){
@@ -232,23 +311,31 @@ export function pantryScene(g,d){
   const arm=box(car,-21,0,0,5,5,1,steel(g));
   box(car,-27,0,depth+7,22,7,9,teal,.7);
   box(attach,-20,0,15,8,7.5,7,teal,.8);
+  return (s,z)=>{
+    car.position.y=s.y+15;
+    attach.position.z=z;
+    arm.position.z=(depth+7+z+15)*.5;
+    arm.scale.z=Math.max(1,Math.abs(depth+7-z-15)+1);
+  };
+}
+export function pantryScene(g,d){
+  const {root,box,cyl,group}=g;
+  pantryInterior(g);
+  const load=cerealBox(g),attach=group(root),place=pantryArm(g,d,attach);
   let clamp=()=>{};
   if(d.tool==='cup'){
-    box(attach,-10,0,15,20,5,6,rubber,.7);
+    if(!d.rig)box(attach,-10,0,15,20,5,6,rubber,.7);
     cyl(attach,0,0,11,2.8,5,teal).rotation.x=swing;
     cyl(attach,0,0,7.7,5.5,3,gold,2.9).rotation.x=swing;
     cyl(attach,0,0,6.2,5.6,.4,rubber).rotation.x=swing;
   }else if(d.tool){
-    box(attach,-3,0,14,36,5,5,ink,.5);
+    box(attach,d.rig?0:-3,0,14,d.rig?32:36,5,5,ink,.5);
     const fingers=group(attach,0,0,2);
     clamp=movingPads(g,fingers,20,8,22);
   }
   return {span:296,target:[0,72,-6],view:[5.3,3.6,11],update(s){
-    car.position.y=s.y+15;
-    const z=depth-d.travel*s.inside;
-    attach.position.z=z;
-    arm.position.z=(depth+7+z+15)*.5;
-    arm.scale.z=Math.max(1,Math.abs(depth+7-z-15)+1);
+    const z=pantryDepth(s,d);
+    place(s,z);
     clamp(s.held);
     if(s.held>=1)load.position.set(0,s.y,z);
     else load.position.set(0,s.delivered>0||s.held>0&&s.y===20?20:96,-18);
@@ -356,9 +443,20 @@ function articulated(g){
 export function waterScene(g,d){
   const {root,group,box,cyl}=g;
   kitchen(g);
-  const place=articulated(g);
+  let place;
+  if(d.rig){
+    const [x,y,z]=mounting(waterRig,d).origin({},d);
+    if(d.rig.base==='counter')stand(g,root,x,y,z,y);
+    else if(d.rig.base==='under')stand(g,root,x,y,z,57-y,Math.PI);
+    else stand(g,root,x,y,z,z+20,swing);
+  }else place=articulated(g);
   const {p:load,water}=jug(g);
   const flange=group(root);
+  if(d.rig){
+    const socket=cyl(flange,-7,6,9,3.2,1,teal);
+    socket.rotation.x=swing;
+    socket.name='socket';
+  }
   cyl(flange,-7,6,6.2,3,7,rubber).rotation.x=swing;
   const tip=group(flange);
   if(d.tool==='cradle'){
@@ -378,7 +476,7 @@ export function waterScene(g,d){
   const pour=cyl(root,0,0,0,.75,1,0x4bafdb);
   const wet=cyl(root,49,24.08,16,8.4,.4,0x55341e);
   return {target:[0,32,0],span:252,view:[2.7,4.8,10],update(s){
-    place(s,d);
+    place?.(s,d);
     flange.position.set(s.x,s.y,socketDepth(s));
     const turn=-s.tilt*1.1;
     flange.rotation.z=turn;

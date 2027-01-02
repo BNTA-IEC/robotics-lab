@@ -12,7 +12,7 @@ Three browser simulations let students control an arm, give a robot instructions
 | --- | --- | --- |
 | [Robot Arm Lab](https://bnta-iec.github.io/robotics-lab/robot-arm-lab/) · [机械臂实验室](https://bnta-iec.github.io/robotics-lab/robot-arm-lab/?lang=zh) | Move a gripper along X, Y and Z. Record a pickup and replay it.<br>调节三个坐标，录制并回放抓取动作。 | [Control and programming](robot-arm-lab/) |
 | [Six Axis Agent](https://bnta-iec.github.io/robotics-lab/six-axis-agent/) · [六轴机械臂助手](https://bnta-iec.github.io/robotics-lab/six-axis-agent/?lang=zh) | Give one command, check its preview, then arrange objects to match the reference desk.<br>输入一条指令，检查动作预览，再对照参考图整理桌面。 | [Command examples](six-axis-agent/) |
-| [Home Helper Lab](https://bnta-iec.github.io/robotics-lab/home-helper-lab/) · 家庭机器人助手 | Design eight robots, choose tools and program each journey from parking spot to task and back.<br>为八项家庭与花园任务设计机器人，选配工具，编排动作并返回停放位置。 | [Design and programming](home-helper-lab/) |
+| [Home Helper Lab](https://bnta-iec.github.io/robotics-lab/home-helper-lab/) · 家庭机器人助手 | Choose a base and mount, assemble joints and links, fit a tool and program eight round trips.<br>为八项家庭与花园任务选择底座和安装位置，组装关节与连杆，选配工具并编程完成往返。 | [Design and programming](home-helper-lab/) |
 
 ## Classroom use · 课堂使用
 

@@ -1,5 +1,6 @@
 // The renderer and contact checks share the same stations and dimensions in cm.
-export const jawHeight = d => d.height - 32;
+// A custom arm follows a 30 cm transport path independent of the stock gantry.
+export const jawHeight = d => d.rig ? 30 : d.height - 32;
 export const beds = [
   [-54,0,29,5,'hose'],
   ...[-34,0,34].flatMap(z=>[-27,27].map(x=>[x,z,12,10,'lettuce'])),

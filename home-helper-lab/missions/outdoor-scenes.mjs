@@ -1,4 +1,5 @@
 import { beds, laneY, laneCount, cutter, obstacles, path } from './outdoor-layout.mjs';
+import { gardenRig, paneRig, lawnRig, selectedMount, padShift, deckHeight } from './outdoor-rig.mjs';
 
 const teal=0x127c78, sea=0x32aaa1, iron=0x23384a, silver=0xc8d4d6, gold=0xffb52e;
 const cream=0xfff5dd, moss=0x648749, leaf=0x91b638, bark=0x95613c;
@@ -44,6 +45,71 @@ function floorMark(g,parent,x,y,z,w,d){
   }
 }
 
+function gardenBridge(g,d,base){
+  const {root,group,box,rod}=g;
+  // Both uprights ride on the same moving crossbeam; the tool face stays on the row.
+  const bridge=group(root), H=d.height;
+  for(const sign of [-1,1]){
+    const x=sign*70;
+    box(bridge,x,10,-4,10,7,14,teal,1.35);
+    box(bridge,x,(H+10)/2,-6,6,H-10,7,teal,.8);
+    box(bridge,x,(H+10)/2,-2.3,2.5,H-11,.4,sea);
+    box(bridge,x,H,-6,10,10,11,teal,1.25);
+    for(const y of [10,H])rod(bridge,[x,y,-3],[x,y,y===10?3.5:0],1.5,silver);
+  }
+  box(bridge,0,H,-6,135,7,6,silver,.55);
+  box(bridge,0,H,-2.9,134,1,.35,iron);
+  box(bridge,0,H+3.7,-6,134,.45,1.8,0x637785);
+  // Amber station marks on the rails double as a ruler in the overhead view.
+  for(const x of [-54,0,54])box(bridge,x,H+3.9,-6,1.7,.5,6,gold);
+  for(const z of [-34,0,34])box(base,-70,7,z-4,5,.65,2,gold);
+  const head=group(bridge,0,H,0);
+  box(head,0,0,-4.5,17,14,16,teal,2.1);
+  box(head,0,7,-4.5,13,1.6,13,sea,.65);
+  for(const x of [-5,5])box(head,x,0,3.5,1,8,.9,silver,.15);
+  const indicator=lamp(g,head,0,1,3.6,6);
+  const stalk=box(bridge,0,0,0,4.7,1,4.5,silver);
+  const inner=box(bridge,0,0,0,3.4,1,3.4,0x8ea6aa);
+  return s=>{
+    bridge.position.z=s.z;head.position.x=s.x;
+    const extended=H-s.y-10;
+    stalk.position.set(s.x,H-extended*.3,0);stalk.scale.y=.6*extended;
+    inner.position.set(s.x,H-extended*.7,0);inner.scale.y=.6*extended;
+    indicator(s.locked<.5);
+  };
+}
+
+function gardenBase(g,d){
+  const {root,group,box,cyl}=g, mount=selectedMount(gardenRig,d);
+  const shoulder=group(root), sliding=d.rig.base==='rail', overhead=d.rig.base==='frame';
+  if(overhead){
+    for(const k of [-1,1]){
+      box(root,k*74,6,0,9,4,16,iron,.7);
+      box(root,k*74,40,0,6,66,7,teal,.8);
+      box(root,k*74,39,3.5,2,59,.5,sea);
+      box(root,k*74,72,0,9,7,10,iron,1);
+    }
+    box(root,0,72,0,148,6,7,silver,.6);
+    box(root,0,72,3.5,146,1,.5,iron);
+    box(shoulder,0,6,0,15,9,12,teal,1);
+    cyl(shoulder,0,1.5,0,5,2,gold);
+  }else{
+    if(sliding){
+      const z=mount.origin({x:0},d)[2];
+      box(root,0,6,z,146,3,6,silver,.6);
+      for(const x of [-71,71])box(root,x,7,z,4,5,8,iron,.5);
+      for(const x of [-54,0,54])box(root,x,7.5,z,2,.5,6,gold);
+    }
+    const foot=sliding?-23:-26;
+    box(shoulder,0,foot,0,13,4,12,iron,.8);
+    for(const x of [-5,5])for(const z of [-4,4])cyl(shoulder,x,foot+2,z,.8,1,silver);
+    cyl(shoulder,0,foot/2,0,4,-foot,teal,3.4);
+    cyl(shoulder,0,-4,0,5,5,sea);
+    cyl(shoulder,0,-1.5,0,4.5,1.5,gold);
+  }
+  return s=>shoulder.position.set(...mount.origin(s,d));
+}
+
 export function gardenView(g,d){
   const {root,group,wood,box,cyl,rod,ball}=g;
   const base=group(root);
@@ -55,9 +121,11 @@ export function gardenView(g,d){
     box(base,0,-3,side*51,152,15,3.7,wood,.7);
     box(base,side*74,-3,0,4,15,99,wood,.7);
     for(const x of [-70,70])box(base,x,-5,side*52,5,19,4,0xb4875a,.4);
-    box(base,side*70,5.1,0,5,3.1,99,silver,.3);
-    box(base,side*70,6.7,0,1.5,.3,98,iron);
-    for(const z of [-45,45])box(base,side*70,7.4,z,5,1.6,4,iron,.3);
+    if(!d.rig){
+      box(base,side*70,5.1,0,5,3.1,99,silver,.3);
+      box(base,side*70,6.7,0,1.5,.3,98,iron);
+      for(const z of [-45,45])box(base,side*70,7.4,z,5,1.6,4,iron,.3);
+    }
   }
   for(let k=0;k<24;k++){
     const x=((k*41)%133)-66,z=((k*17+32)%94)-47;
@@ -82,30 +150,8 @@ export function gardenView(g,d){
   cyl(plant,0,1,0,3,3,0x839437,1.8);
   rod(plant,[0,1,0],[5,15,4],.55,moss);
   flower(g,plant,5,15,4,5.8,0xffdc24);
-  // Both uprights ride on the same moving crossbeam; the tool face stays on the row.
-  const bridge=group(root), H=d.height;
-  for(const sign of [-1,1]){
-    const x=sign*70;
-    box(bridge,x,10,-4,10,7,14,teal,1.35);
-    box(bridge,x,(H+10)/2,-6,6,H-10,7,teal,.8);
-    box(bridge,x,(H+10)/2,-2.3,2.5,H-11,.4,sea);
-    box(bridge,x,H,-6,10,10,11,teal,1.25);
-    for(const y of [10,H])rod(bridge,[x,y,-3],[x,y,y===10?3.5:0],1.5,silver);
-  }
-  box(bridge,0,H,-6,135,7,6,silver,.55);
-  box(bridge,0,H,-2.9,134,1,.35,iron);
-  box(bridge,0,H+3.7,-6,134,.45,1.8,0x637785);
-  // Amber station marks on the rails double as a ruler in the overhead view.
-  for(const x of [-54,0,54])box(bridge,x,H+3.9,-6,1.7,.5,6,gold);
-  for(const z of [-34,0,34])box(base,-70,7,z-4,5,.65,2,gold);
-  const head=group(bridge,0,H,0);
-  box(head,0,0,-4.5,17,14,16,teal,2.1);
-  box(head,0,7,-4.5,13,1.6,13,sea,.65);
-  for(const x of [-5,5])box(head,x,0,3.5,1,8,.9,silver,.15);
-  const indicator=lamp(g,head,0,1,3.6,6);
-  const stalk=box(bridge,0,0,0,4.7,1,4.5,silver);
-  const inner=box(bridge,0,0,0,3.4,1,3.4,0x8ea6aa);
-  const tip=group(bridge);
+  const moveBase=d.rig?gardenBase(g,d):gardenBridge(g,d,base);
+  const tip=group(root);
   box(tip,0,11,0,8,4,6,iron,.7);
   const fingers=[];
   if(d.tool){
@@ -125,11 +171,8 @@ export function gardenView(g,d){
     }
   }
   return {span:225,target:[0,24,0],view:[3.6,6,10],update(s){
-    bridge.position.z=s.z;head.position.x=s.x;
-    const extended=H-s.y-10;
-    stalk.position.set(s.x,H-extended*.3,0);stalk.scale.y=.6*extended;
-    inner.position.set(s.x,H-extended*.7,0);inner.scale.y=.6*extended;
-    tip.position.set(s.x,s.y,0);indicator(s.locked<.5);
+    moveBase(s);
+    tip.position.set(s.x,s.y,s.z);
     for(const [f,k] of fingers){
       const x0=d.gap/2+(d.tool==='jaws'?1.8:.8);
       f.position.x=k*(x0*(1-s.held)+s.held*(d.tool==='jaws'?3.3:2.4));
@@ -139,6 +182,59 @@ export function gardenView(g,d){
     // The crown stays above the flush tub floor as the weed settles into the tray.
     plant.rotation.z=-.8*s.delivered;
   }};
+}
+
+function paneBase(g,d,rover,pad){
+  const {root,group,box,cyl,rod}=g, mount=selectedMount(paneRig,d);
+  const shoulder=group(root), rail=d.rig.base==='rail';
+  if(rail){
+    const x=mount.origin({y:0},d)[0];
+    // Offset the running track far enough out to pass over the left latch.
+    for(const y of [1,111]){
+      box(root,x,y,5,7,7,9,iron,.6);
+      box(root,x,y,10,8,4,6,gold,.6);
+    }
+    box(root,x,56,10,5,108,4,silver,.6);
+    box(root,x,56,12,1,104,.5,iron);
+  }
+  const foot=rail?-11:-19;
+  box(shoulder,0,0,foot,9,14,5,teal,1);
+  for(const x of [-3,3])for(const y of [-5,5])
+    cyl(shoulder,x,y,foot+2.5,.78,.9,silver).rotation.x=half;
+  rod(shoulder,[0,0,foot],[0,0,-2],3.1,sea);
+  cyl(shoulder,0,0,-2,4,2,gold).rotation.x=half;
+  // The suction head slides under the safety eye as the edge tool offsets.
+  box(pad,0,0,5.7,8,16,5.5,teal,1);
+  for(const [r,z,c] of [[3.9,8.5,silver],[3,9.4,iron]])
+    cyl(pad,0,0,z,r,1,c).rotation.x=half;
+  box(rover,0,7,7,d.tool==='edge'?16:6,2,2,silver,.35);
+  rod(rover,[0,7,7],[0,8,7],1.4,gold);
+  const indicator=lamp(g,pad,0,-6,8.6,4);
+  return s=>{
+    shoulder.position.set(...mount.origin(s,d));
+    indicator(s.wiping>.5);
+  };
+}
+
+function climberBody(g,rover){
+  const {box,cyl}=g;
+  box(rover,0,0,4.5,19,18,4,iron,2);
+  for(const k of [-1,1]){
+    box(rover,k*9,0,5.5,2.2,14,5.8,iron,1);
+    for(let i=-5;i<=5;i+=2)box(rover,k*9,i,8.3,2.1,.7,1,0x4a6070,.2);
+  }
+  box(rover,0,0,7.5,17,18,5.5,teal,2);
+  box(rover,0,0,9.2,15,16,2.8,sea,1.4);
+  for(const [r,z,c] of [[5.1,10.6,silver],[4.6,10.95,iron]]){
+    cyl(rover,0,.45,z,r,.65,c).rotation.x=half;
+  }
+  for(let i=0;i<9;i++){
+    const fin=box(rover,0,.45,11.45,7.9,.25,.5,0x586a70,.08);
+    fin.rotation.z=PI*i/9;
+  }
+  cyl(rover,0,.45,11.9,1.4,.7,silver).rotation.x=half;
+  const indicator=lamp(g,rover,0,-6,10.8,6);
+  return s=>indicator(s.wiping>.5);
 }
 
 export function paneView(g,d){
@@ -180,7 +276,7 @@ export function paneView(g,d){
   box(root,-49,-1,3,13,1.8,1,gold,.2);
   g.plant(root,74,-3.1,8,26);
   g.plant(root,-73,-3.1,8,18);
-  // Drive rollers sit on either side of a separate, always-on suction fan.
+  // The wiping head stays flat against the glass for both mounting systems.
   const rover=group(root), padMount=group(rover);
   if(d.tool){
     const wide=d.tool==='wide',head=wide?d.size:8;
@@ -188,29 +284,14 @@ export function paneView(g,d){
     box(padMount,0,0,2.7,head,d.size,1.5,gold,.75);
     if(!wide)for(const k of [-1,1])box(padMount,k*3,0,3.4,2,d.size-1,.9,cream,.3);
   }
-  box(rover,0,0,4.5,19,18,4,iron,2);
-  for(const k of [-1,1]){
-    box(rover,k*9,0,5.5,2.2,14,5.8,iron,1);
-    for(let i=-5;i<=5;i+=2)box(rover,k*9,i,8.3,2.1,.7,1,0x4a6070,.2);
-  }
-  box(rover,0,0,7.5,17,18,5.5,teal,2);
-  box(rover,0,0,9.2,15,16,2.8,sea,1.4);
-  for(const [r,z,c] of [[5.1,10.6,silver],[4.6,10.95,iron]]){
-    cyl(rover,0,.45,z,r,.65,c).rotation.x=half;
-  }
-  for(let i=0;i<9;i++){
-    const fin=box(rover,0,.45,11.45,7.9,.25,.5,0x586a70,.08);
-    fin.rotation.z=PI*i/9;
-  }
-  cyl(rover,0,.45,11.9,1.4,.7,silver).rotation.x=half;
-  const indicator=lamp(g,rover,0,-6,10.8,6);
+  const moveBase=d.rig?paneBase(g,d,rover,padMount):climberBody(g,rover);
   box(root,-40,116,4,7,5,5,iron,.75);
   rod(root,[-40,116,4],[-40,116,10],1.45,silver);
   const tether=Array.from({length:13},()=>rod(root,[0,0,0],[0,1,0],.58,iron));
   return {span:230,target:[8,56,0],view:[1.3,1.5,10],update(s){
-    rover.position.set(s.x,s.y,0);indicator(s.wiping>.5);
+    rover.position.set(s.x,s.y,0);moveBase(s);
     // The narrow wiping head slides to the outside edge on each side.
-    padMount.position.x=d.tool==='edge'?7*s.x/40:0;
+    padMount.position.x=padShift(s,d);
     // The safety line routes through a spring reel above the glass. Render a
     // restrained curve, including the tighter bend just below the anchor.
     const sq=Math.hypot(s.x+40,s.y-116);
@@ -277,6 +358,64 @@ function orchard(g){
   g.plant(root,-135,3,94,18);
 }
 
+function lawnBase(g,d,rover,deck){
+  const {group,box,cyl,rod,mat}=g, W=d.width, tracks=d.rig.base==='tracks';
+  // Evaluate once in the drive frame. The parent supplies travel and yaw.
+  const [x,y,z]=selectedMount(lawnRig,d).origin({x:0,z:0,yaw:0},d);
+  const wheels=[];
+  for(const k of [-1,1]){
+    const side=k*W*.36;
+    if(tracks)box(rover,0,8,side,W*.74,15,W*.22,iron,6);
+    for(const u of tracks?[-.24,0,.24]:[-.24,.24]){
+      const wheel=group(rover,u*W,7.5,side);
+      const r=tracks?5.4:7.2;
+      cyl(wheel,0,0,0,r,W*.23,iron).rotation.x=half;
+      cyl(wheel,0,0,k*W*.12,r*.65,1.2,silver).rotation.x=half;
+      box(wheel,0,0,k*(W*.12+.7),1.7,r,.85,iron,.3);
+      wheels.push({wheel,k,r});
+    }
+    box(rover,0,16,side,W*.76,5,W*.23,teal,1.6);
+    box(rover,0,18.5,side,W*.65,1.5,W*.2,sea,.6);
+    box(rover,k*W*.28,16,0,5,4,W*.73,iron,.65);
+  }
+  // The centre stays open so that the tool can lift clear of the grass.
+  cyl(rover,x,(16+y-2)/2,z,3.6,y-18,teal,2.9);
+  cyl(rover,x,y-3,z,4.2,1.8,gold);
+  cyl(deck,0,2,0,5.4,3,iron);
+  cyl(deck,0,3.5,0,4,1,silver);
+  box(rover,W*.28+2.5,16,0,2,3.5,W*.4,mat(0xfcfffc,{emissive:0xb4eaed}),.71);
+  for(const k of [-1,1])rod(rover,[W*.15,20,W*.36+k*3],[W*.29,20,W*.36],1,cream);
+  return s=>{
+    for(const {wheel,k,r} of wheels)wheel.rotation.z=(-s.travel+k*s.yaw*half*.36*W)/r;
+  };
+}
+
+function mowerBody(g,rover,W){
+  const {group,box,cyl,rod,mat}=g;
+  const tyres=[];
+  for(const sign of [-1,1]){
+    const wheel=group(rover,-W*.12,8.5,sign*W*.416);
+    tyres.push(wheel);
+    cyl(wheel,0,0,0,8,6,iron).rotation.x=half;
+    cyl(wheel,0,0,sign*3.2,5,1,silver).rotation.x=half;
+    box(wheel,0,0,sign*3.8,2.5,8,.7,iron,.35);
+  }
+  cyl(rover,0,12,0,W*.41,8,iron,W*.43,32);
+  cyl(rover,0,16,0,W*.43,3,teal,W*.4,32);
+  cyl(rover,0,18.1,0,W*.4,1.3,sea,W*.37,32);
+  box(rover,-W*.05,19,0,W*.42,3.5,W*.44,teal,1.6);
+  for(const k of [-1,0,1])box(rover,-W*.1+k*3,20.9,0,1,.4,W*.25,iron);
+  const light=lamp(g,rover,-W*.24,19,.2,5);
+  box(rover,W*.38,15,0,5,8,W*.38,iron,1.5);
+  box(rover,W*.38+2.5,16,0,1.5,3.2,W*.32,mat(0xfcfffc,{emissive:0xb4eaed}),.71);
+  // A directional chevron stays readable even with the top camera selected.
+  for(const k of [-1,1])rod(rover,[W*.205,20,k*5],[W*.34,20,0],1.25,cream);
+  return s=>{
+    light(s.cut>.5);
+    for(const [i,m] of tyres.entries())m.rotation.z=-s.travel/8+(i?1:-1)*s.yaw*half*.416*W/8;
+  };
+}
+
 export function lawnView(g,d){
   const {T,root,mat,group,cyl,box,rod}=g;
   orchard(g);
@@ -310,31 +449,13 @@ export function lawnView(g,d){
     cyl(deck,0,0,0,R,3.7,gold,R,36);
     cyl(deck,0,-1.85,0,R,.82,iron,R,36);
     cyl(deck,0,1.85,0,R-1,1.1,0xffd068,R-2,36);
-    for(const side of [-1,1])box(deck,0,2.9,side*W*.25,13,7,3,iron,.55);
+    if(!d.rig)for(const side of [-1,1])box(deck,0,2.9,side*W*.25,13,7,3,iron,.55);
   }
-  const tyres=[];
-  for(const sign of [-1,1]){
-    const wheel=group(rover,-W*.12,8.5,sign*W*.416);
-    tyres.push(wheel);
-    cyl(wheel,0,0,0,8,6,iron).rotation.x=half;
-    cyl(wheel,0,0,sign*3.2,5,1,silver).rotation.x=half;
-    box(wheel,0,0,sign*3.8,2.5,8,.7,iron,.35);
-  }
-  cyl(rover,0,12,0,W*.41,8,iron,W*.43,32);
-  cyl(rover,0,16,0,W*.43,3,teal,W*.4,32);
-  cyl(rover,0,18.1,0,W*.4,1.3,sea,W*.37,32);
-  box(rover,-W*.05,19,0,W*.42,3.5,W*.44,teal,1.6);
-  for(const k of [-1,0,1])box(rover,-W*.1+k*3,20.9,0,1,.4,W*.25,iron);
-  const light=lamp(g,rover,-W*.24,19,.2,5);
-  box(rover,W*.38,15,0,5,8,W*.38,iron,1.5);
-  box(rover,W*.38+2.5,16,0,1.5,3.2,W*.32,mat(0xfcfffc,{emissive:0xb4eaed}),.71);
-  // A directional chevron stays readable even with the top camera selected.
-  for(const k of [-1,1])rod(rover,[W*.205,20,k*5],[W*.34,20,0],1.25,cream);
+  const moveBase=d.rig?lawnBase(g,d,rover,deck):mowerBody(g,rover,W);
   return {span:388,target:[-16,9,0],view:[1.2,14,8.6],update(s){
     rover.position.set(s.x,0,s.z);rover.rotation.y=-s.yaw*half;
-    deck.position.y=6.5-2.6*s.cut;
-    light(s.cut>.5);charger(s.locked>.5);
-    for(const [i,m] of tyres.entries())m.rotation.z=-s.travel/8+(i?1:-1)*s.yaw*half*.416*W/8;
+    deck.position.y=deckHeight(s);
+    moveBase(s);charger(s.locked>.5);
     strips.forEach((m,i)=>{
       const v=s['strip'+i],f=Math.abs(v);
       m.visible=f>.001;m.scale.x=Math.max(.0001,f);

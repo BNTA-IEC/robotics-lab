@@ -28,7 +28,7 @@
   <section class="welcome">
     <div>
       <h1>Choose a mission</h1>
-      <p>Design a robot, fit a tool and program its trip from park to task and back.</p>
+      <p>Choose a base, build an arm and fit a tool. Program the trip from park to task and back.</p>
     </div>
     <div class="meter"><strong id="score">0 / 8 complete</strong><div id="bars"></div></div>
   </section>
@@ -67,12 +67,18 @@
           <button data-view="room" title="Reset 3D view" aria-label="Reset 3D view" data-icon="cube"></button>
           <button data-view="top">Top</button>
           <button data-view="front">Front</button>
+          <button data-view="arm" title="Frame the arm and tool" hidden>Arm</button>
           <button id="closer" title="Zoom in" aria-label="Zoom in" data-icon="plus"></button>
           <button id="farther" title="Zoom out" aria-label="Zoom out" data-icon="minus"></button>
         </div>
         <span id="cameraHint">Drag to orbit</span>
       </div>
       <div id="report">
+        <div id="poseBar" hidden>
+          <label for="poseIndex">Example poses</label>
+          <input type="range" id="poseIndex" min="0" value="0">
+          <button id="homePose">Park</button>
+        </div>
         <div class="journey"><span id="phase"></span><div id="flags"></div></div>
         <div id="feedback" role="status" aria-live="polite"></div>
       </div>

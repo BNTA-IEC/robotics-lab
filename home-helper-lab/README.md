@@ -4,7 +4,7 @@
 
 ## Eight missions
 
-| Location | Mechanism | Design challenge |
+| Location | Starter mechanism | Design challenge |
 | --- | --- | --- |
 | [Entryway](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#parcel) | Mobile manipulator | Reach the parcel over the mat, avoid the boots and place it on the bench. |
 | [Greenhouse](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#pots) | SCARA | Lift the seedling above the divider and swing around the plant marker. |
@@ -15,15 +15,34 @@
 | [Lawn](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#mow) | Mowing rover | Fit eight strips around the tree, stop cutting and reverse into the dock. |
 | [Pantry](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#pantry) | Shelf lift | Raise a cereal carton over a shelf lip and deliver it to the lower ledge. |
 
+## Build your own robot
+
+In any mission, open **Design → Build your own**. Each setting offers two or three base types. Choose a mounting position on the base. Try moving a shoulder from a fixed bracket onto a sliding rail, or compare a rover's centre and edge mounts.
+
+Build from the base toward the tool. Add, remove or reorder up to six links. Choose a joint for each one and enter the length in centimetres. **Suggested links** resets just the chain for the current mounting point. Switching back to **Starter robot** keeps the custom chain for later.
+
+| Joint | Motion |
+| --- | --- |
+| Ball | The link points in any direction. |
+| Swivel | The link stays horizontal as it turns. |
+| Front or side hinge | The link swings in one vertical plane. |
+| Slide | The link can extend up to its set length in either direction along one axis. Choose left/right, up/down or depth. |
+
+**Arm** centres the camera on the chain. Drag **Example poses** to check the distance from the mount to the wrist against the total length. A short arm leaves a dotted red gap. A long arm can also fail if it cannot fold tightly enough, a joint cannot move in the right direction, or a link hits an obstacle. Example poses let you inspect reach and do not count towards completion.
+
+**Try a comparison in the greenhouse.** Select the sliding rail, use its suggested lengths and change both joints to side hinges. The rail handles sideways travel. Now change only the base to the fixed gantry. Which joint would you change to get that movement back?
+
 ## Design and program
 
 1. Open **Mission brief**. Sketch what the robot should avoid and where the empty tool should finish. Choose a tool and adjust its robot's dimensions in **Design**. Drag to orbit the scene, or use the top and front views.
 2. In **Program**, tap commands in order. **Key** explains each move. Leave preview on to try the moves immediately, or turn it off to predict a whole route first. A program holds up to 80 commands.
 3. Use **Step** to advance one command. **Run** replays from the starting pose. Select a row to inspect a specific movement. If blocked, use **+** on that row to insert a missing command, or move, copy or delete individual steps.
-4. Change a dimension and rerun the same commands. A tool that lifts a load may still fail to control it. Ask which change solved the problem. **Example** opens a separate worked solution. **My design** restores the student's work. Examples do not earn progress.
+4. If an arm is blocked, open **Design** at that step to inspect the position it tried to reach. Change the mount, joint or length and rerun the same commands. **Example** opens a separate worked solution. **My design** restores the student's work. Examples do not earn progress.
 5. **Save** downloads the designs, commands and completion records for all eight missions. **Open** validates the file before replacing the current project. The browser also keeps a local copy when storage is available. Save before sharing a device.
 
-These are classroom simulations using discrete movement stops and task-specific reach, clearance and contact rules. They do not simulate every collision, force or motor, and do not operate real equipment. The kitchen uses coordinated wrist positions and tilt instead of independent joint commands. For direct joint control, visit [Robot Arm Lab](../robot-arm-lab/).
+The custom arm uses simplified, room-aligned joint axes and an automatically aligned wrist. Commands move the tool between mission stops. The simulator checks the starting pose and samples ten positions per move for reach and selected obstacles, alongside the job's tool and load rules. It does not model every collision, force or motor, or control real equipment. For direct joint control, visit [Robot Arm Lab](../robot-arm-lab/).
+
+The current project format (v2) reads earlier eight-mission files (v1). Open custom designs in the current lab to retain all mounting and joint settings.
 
 Older files remain usable in their original tools. [Classic Mobile Lab](classic.html) and [Fixed Tool Lab](fixed-tools.html) keep separate project formats.
 

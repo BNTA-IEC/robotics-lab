@@ -2,6 +2,8 @@ import missions from './catalog.mjs';
 import {stage} from './stage.mjs';
 import {icon} from './icons.mjs';
 import {trace,MAX,workbook,validate} from './project.mjs';
+import {pose,cm,baseFor,interpolate} from './kinematics.mjs';
+import {builder,wireBuilder,jointHelp} from './builder.mjs';
 
 const $=s=>document.querySelector(s);
 const all=s=>[...document.querySelectorAll(s)];
@@ -14,6 +16,7 @@ const emptyHistory=()=>({past:[],future:[]});
 let history=new Map(),book=workbook(missions),m,part,display,mode='design',demo=false;
 let frames,won,at=0,playing=false,paused=false,tween=0,noticeTimer,staged=false;
 let lastSaved,conflict=false,insertAt=null;
+let sample=[],preview=0,inspection=null;
 const describe=id=>m.commands.find(c=>c.id===id);
 const current=()=>frames[at];
 
@@ -75,7 +78,7 @@ function map(){
   named('#score',count+' / 8 complete');
   $('#bars').innerHTML=missions.map((_,i)=>'<i class="'+(i<count?'on':'')+'"></i>').join('');
   const row=(x,isPin)=>{
-    const {steps,design,solved}=book.missions[x.id],started=steps.length||design.tool;
+    const {steps,design,solved}=book.missions[x.id],started=steps.length||design.tool||design.rig||design.storedRig;
     const n=solved?icon('check'):x.number;
     const label=x.number+'. '+x.title+' · '+x.robot+(solved?' · complete':started?' · in progress':'');
     const contents=isPin?n:'<span class="num">'+n+'</span><span><b>'+x.title+'</b><small>'+x.robot+'</small></span>'+
@@ -128,8 +131,9 @@ function tabs(){
 }
 function changeTab(next){
   if(next===mode)return;
+  inspection=next==='design'&&current().attempt?{state:current().attempt,step:at}:null;
   halt();setInsert(null);mode=next;staged=false;
-  if(mode==='design'){at=0;display.update(current().state);}
+  preview=0;at=0;display.update(designState(),true);
   tabs();
 }
 function setup(){
@@ -140,20 +144,39 @@ function setup(){
     const tool=m.tools.find(t=>t.id===part.design.tool);
     $('#demoDesign').innerHTML='<h2>Example · '+tool.label+'</h2><p>'+m.params.map(p=>p.label+' '+part.design[p.key]+' '+p.unit).join(' · ')+'</p>';
   }
-  at=0; ({frames,won}=trace(m,part));
+  inspection=null;preview=0;at=0; ({frames,won}=trace(m,part));
+  sample=trace(m,m.example).frames;
+  $('#poseIndex').max=sample.length-1;
   display.build(m,part.design,current().state);
   design();palette();tabs();
 }
-function design(){
+function design(focus){
   const d=part.design;
+  const y=focus?$('#design .scroll')?.scrollTop:0;
   const tool=t=>'<button data-tool="'+t.id+'" aria-pressed="'+(t.id===d.tool)+'">'+icon(t.id===d.tool?'ok':'circle')+'<b>'+t.label+'</b><small>'+t.hint+'</small></button>';
   const field=p=>'<label class="param"><span class="readout"><span>'+p.label+'</span><output id="out-'+p.key+'">'+d[p.key]+' '+p.unit+'</output></span><input aria-label="'+p.label+'" data-param="'+p.key+'" type="range" min="'+p.min+'" max="'+p.max+'" step="'+p.step+'" value="'+d[p.key]+'"><small>'+p.hint+'</small></label>';
-  $('#design').innerHTML='<div class="scroll"><h2>Choose a tool</h2><small>Compare both attachments in the scene.</small><div class="choice">'+m.tools.map(tool).join('')+'</div>'+
-    '<h2>Design your robot</h2>'+m.params.map(field).join('')+'<div class="parking"><strong>'+icon('target')+' Finish parked</strong>'+m.park+'</div></div><div class="designBottom"><button id="startCode" class="primary" '+(d.tool?'':'disabled')+'>'+(d.tool?'Program my robot':'Choose a tool to continue')+icon('next')+'</button></div>';
+  const fields=m.params.filter(p=>!d.rig||!m.rig.hide.includes(p.key));
+  $('#design').innerHTML='<div class="scroll">'+builder(m,d)+'<h2>Choose a tool</h2>'+(d.rig?'':'<small>Compare both attachments in the scene.</small>')+'<div class="choice">'+m.tools.map(tool).join('')+'</div>'+
+    (fields.length?'<h2>'+(d.rig?'Task settings':'Design your robot')+'</h2>'+fields.map(field).join(''):'')+'<div class="parking"><strong>'+icon('target')+' Finish parked</strong>'+m.park+'</div></div><div class="designBottom"><button id="startCode" class="primary" '+(d.tool?'':'disabled')+'>'+(d.tool?'Program my robot':'Choose a tool to continue')+icon('next')+'</button></div>';
+  wireBuilder(m,d,{
+    apply:(rig,focus,live)=>{
+      if(!live)staged=false;
+      changeDesign('rig',rig,live);
+      if(!live){staged=false;design(focus);tabs();}
+    },
+    help:()=>dialog('Joints and links',jointHelp),
+    history:history.get(m.id),restore,finish:()=>{staged=false;}
+  });
+  if(focus){
+    $('#design .scroll').scrollTop=y;
+    const el=focus.startsWith('joint-')?$('[data-joint="'+focus.slice(6)+'"]'):$('#'+focus);
+    el?.focus({preventScroll:true});
+    if(focus.startsWith('joint-'))el?.scrollIntoView({block:'nearest'});
+  }
   for(const el of all('[data-tool]'))el.onclick=()=>{
     if(el.dataset.tool===d.tool)return;
     changeDesign('tool',el.dataset.tool);
-    design();tabs();
+    design('toolChoice');tabs();
     $('[data-tool="'+part.design.tool+'"]').focus({preventScroll:true});
   };
   for(const el of all('[data-param]')){
@@ -162,16 +185,33 @@ function design(){
       named('#out-'+p.key,el.value+' '+p.unit);
       changeDesign(p.key,Number(el.value));
     };
+    el.onchange=()=>{staged=false;};
   }
   $('#startCode').onclick=()=>changeTab('program');
 }
-function changeDesign(key,value){
+function changeDesign(key,value,resizeOnly=false){
   if(demo)return;
   if(!staged){remember();staged=true;}
-  part.design[key]=value;part.solved=false;
+  if(key==='rig'){
+    if(value){delete part.design.storedRig;part.design.rig=value;}
+    else {
+      inspection=null;preview=0;
+      part.design.storedRig=part.design.rig;
+      delete part.design.rig;
+    }
+  }else part.design[key]=value;
+  part.solved=false;
   if(key==='tool')staged=false;
   ({frames,won}=trace(m,part));
-  at=0;display.build(m,part.design,current().state);report();persist();
+  at=0;
+  if(resizeOnly)display.update(designState(),true);
+  else display.build(m,part.design,designState());
+  report();persist();
+}
+function designState(){return inspection?.state??(preview?sample[preview].state:frames[0].state);}
+function previewPose(i){
+  if(mode!=='design'||!part.design.rig)return;
+  inspection=null;preview=i;display.update(designState(),true);report();
 }
 function palette(){
   $('#palette').innerHTML=m.commands.map(c=>'<button data-add="'+c.id+'" data-group="'+c.group+'" title="'+c.hint+'">'+c.label+'</button>').join('');
@@ -254,9 +294,7 @@ function advance(){
     const t=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
     if(t<1){
       if(!smooth){
-        const q=t*t*(3-2*t),state={};
-        for(const k of Object.keys(end))state[k]=prev[k]+(end[k]-prev[k])*q;
-        display.update(state);
+        display.update(interpolate(prev,end,t*t*(3-2*t)));
       }
       tween=requestAnimationFrame(tick);
     }else{
@@ -279,18 +317,41 @@ function report(scroll=false){
   const frame=current(),{status}=frame,failed=!!frame.error,last=at===part.steps.length;
   const win=won&&last&&!tween, h=history.get(m.id);
   const editing=mode==='program';
+  const custom=!!part.design.rig;
+  show('[data-view=arm]',custom);
+  named('#place',m.room+'  /  '+(custom?baseFor(m,part.design).label:m.robot));
+  show('#poseBar',custom&&!editing);
+  if(custom&&!editing){
+    const fit=pose(m,part.design,designState());
+    const label=inspection?'Your step '+inspection.step:preview?'Pose '+preview+' · '+describe(m.example.steps[preview-1]).label:'Park position';
+    $('#poseIndex').value=preview;
+    $('#poseIndex').setAttribute('aria-valuetext',label);
+    $('#homePose').disabled=!preview&&!inspection;
+    named('#phase',label);
+    all('.segment').forEach((row,i)=>row.classList.toggle('blocked',i+1===fit.collision));
+    named('#flags','Reach '+cm(fit.distance)+' / '+cm(fit.total));
+    $('#report').dataset.result=fit.valid?'':'fail';
+    named('#feedback',fit.error||(inspection?'This position now fits. Run the program again to test the full move.':preview?'Wrist in reach. This example pose does not change your program.':'Wrist in reach. Move through the example poses to test the arm.'));
+    if($('#designUndo')){
+      $('#designUndo').disabled=!h.past.length;
+      $('#designRedo').disabled=!h.future.length;
+    }
+    show('#complete',false);
+    return;
+  }
   if(win&&!demo&&!part.solved){part.solved=true;persist();}
-  const phase=!editing?'Starting position':at===0?'Parked at start':failed?'Step '+at+' blocked':win?(demo?'Example complete':'Mission complete'):
+  const phase=!editing?'Starting position':frame.blocked?'Cannot park':at===0?'Parked at start':failed?'Step '+at+' blocked':win?(demo?'Example complete':'Mission complete'):
     'Step '+at+' · '+describe(part.steps[at-1]).label;
   named('#phase',phase);
   const flag=(ok,label)=>'<span class="'+(ok?'yes':'')+'">'+icon(ok?'ok':'circle')+label+'</span>';
   const visible=tween?frames[at-1].status:status;
   $('#flags').innerHTML=flag(visible.done,'Task')+flag(visible.parked,'Parked');
-  $('#report').dataset.result=win?'win':failed?'fail':'';
+  $('#report').dataset.result=win?'win':failed||frame.blocked?'fail':'';
   let text;
   if(!editing)text=m.hazard;
+  else if(frame.blocked)text=frame.message;
   else if(!at)text=part.steps.length?'Ready to run from the parked position. '+m.hazard:status.message;
-  else if(failed)text=frame.message;
+  else if(failed)text=frame.message+(frame.attempt?' Open Design to inspect this position.':'');
   else if(win)text=status.message;
   else if(tween)text=describe(part.steps[at-1]).hint;
   else text=frame.message+(status.done&&!status.parked?' '+m.park:last&&frame.message!==status.message?' '+status.message:'');
@@ -339,7 +400,7 @@ function example(){
 function help(){
   dialog('How to use Home Helper Lab',
     '<p><b>1 · Find a job</b>Choose a number on the house or use the list. An amber dot means work in progress. A check means your program finished the job and parked.</p>'+
-    '<p><b>2 · Design and test</b>Choose a tool and set the dimensions. Drag the scene to orbit. Changing a dimension keeps your commands and resets the robot for a fresh test.</p>'+
+    '<p><b>2 · Design and test</b>Choose a starter or Build your own. Pick a base and its mounting point. Choose a joint for each link, then set its length. Drag the example pose slider to check the wrist. Fit a tool before programming. Switching to the starter keeps your custom arm.</p>'+
     '<p><b>3 · Build a sequence</b>Tap movement, tool and control commands in order. Use Key to read each action. Preview shows the result immediately. Tap a numbered row to inspect it. Use its + button to insert a command before that step. You can also move, copy or delete steps.</p>'+
     '<p><b>4 · Check the whole trip</b>Run starts from home. Step advances one command. Use the rewind button to start over. If blocked, fix the highlighted step. Check both Task and Parked. Example shows a separate solution.</p>'+
     '<p><b>Save and share</b>Save downloads all eight missions in one file. Open it on another device. Work is also saved in this browser when local storage is available.</p>'+
@@ -353,7 +414,7 @@ function help(){
 }
 function brief(){
   dialog(m.title,'<p><b>'+m.room+' · '+m.robot+'</b>'+m.goal+'</p><p><b>Watch for</b>'+m.hazard+'</p><p><b>Finish parked</b>'+m.park+'</p>'+
-    '<p><b>Your design</b>Test how changing the '+m.params[0].label.toLowerCase()+' affects the motion. Compare the two tools before choosing.</p>');
+    '<p><b>Your design</b>Compare two mounting points. Can you reach the task and park with shorter links? Predict which joints you need to change height or move sideways.</p>');
 }
 function init(){
   new ResizeObserver(()=>{
@@ -373,6 +434,8 @@ function init(){
   $('#details').onclick=e=>{if(e.target===$('#details'))$('#details').close();};
   $('#reference').onclick=()=>dialog('Command key',m.commands.map(c=>'<p><b>'+c.label+'</b>'+c.hint+'</p>').join(''));
   $('#designTab').onclick=()=>changeTab('design');
+  $('#poseIndex').oninput=e=>previewPose(+e.target.value);
+  $('#homePose').onclick=()=>previewPose(0);
   $('#codeTab').onclick=()=>changeTab('program');
   for(const b of all('[data-view]'))b.onclick=()=>display.view(b.dataset.view);
   $('#closer').onclick=()=>display.zoom(1.24);$('#farther').onclick=()=>display.zoom(1/1.24);

@@ -1,9 +1,56 @@
 import {nurseryScene} from './nursery-scene.mjs';
 
+// The working point stays at the fingers or suction cup. The student arm
+// connects to the top of the self-levelling wrist, even before a tool is fitted.
+function benchRig(pot) {
+  const fixed=(id,label,x,y,z,start)=>({id,label,origin:()=>[x,y,z],start});
+  const rail=(id,label,z)=>({id,label,origin:s=>[s.x,pot?50:45,z]});
+  const beamY=pot?55:49,beamZ=pot?-6:0;
+  return {
+    tip:s=>[s.x,s.y+(pot?12.4:7.95),s.z],
+    hide:[pot?'link':'rods'],size:pot?1.6:1.3,max:pot?55:45,
+    bases:[
+      {id:'pedestal',label:'Bench pedestal',start:pot?[28,28]:[22,22],
+        hint:'Bolt a post to the bench. A post near one tray needs a longer arm to reach the other.',
+        mounts:pot?[
+          fixed('centre','Back centre',0,35,-29),
+          fixed('left','Back left',-13,35,-29,[31,31]),
+          fixed('right','Back right',13,35,-29,[31,31]),
+        ]:[
+          fixed('guide','Behind guide',6,32,-21),
+          fixed('carton','Behind carton',20,32,-21,[26,26]),
+          fixed('corner','Right corner',35,32,-21,[32,32]),
+        ]},
+      {id:'gantry',label:'Fixed gantry',start:pot?[26,26]:[22,22],pole:[0,0,-1],
+        hint:'Hang the arm from a fixed crossbeam. Check the reach down to both picking and placing height.',
+        mounts:[
+          fixed('centre',pot?'Above divider':'Above guide',0,beamY,beamZ),
+          fixed('left',pot?'Toward pots':'Toward belt',pot?-13:-12,beamY,beamZ,pot?[30,30]:[24,24]),
+          fixed('right',pot?'Toward tray':'Toward carton',pot?13:12,beamY,beamZ,pot?[30,30]:[24,24]),
+        ]},
+      {id:'rail',label:'Sliding rail',start:pot?[21,21]:[20,20],pole:[1,0,0],
+        hint:'The carriage follows left and right moves. Your arm still has to reach both rows and lower the tool.',
+        mounts:[
+          rail('back','Over back row',pot?-4:-8),
+          rail('front','Over front row',pot?12:8),
+        ]},
+    ],
+    obstacles:()=>[
+      {min:pot?[-48,-8,-45]:[-42,-8,-27],max:pot?[48,0,27]:[42,0,27],label:'bench'},
+      ...(pot?[
+        {min:[-3.5,24,11],max:[3.5,32,13],label:'plant marker'},
+        {min:[-.8,0,11.25],max:[.8,24,12.75],label:'marker post'},
+        {min:[-1,0,-12.5],max:[1,11,18.5],label:'divider'},
+      ]:[{min:[-.7,0,-18],max:[.7,10,18],label:'belt guide'}]),
+    ],
+  };
+}
+
 // The two benches share a directional controller, but have different reach
 // envelopes. Units are centimetres. Y is the tool's contact point.
 export const pots = {
   id:'pots', room:'Greenhouse', title:'Pack the seedling tray', robot:'SCARA robot',
+  rig:benchRig(true),
   goal:'Lift the orange-rimmed pot from the left tray and put it upright in the empty ring on the right.',
   hazard:'The tall plant marker blocks the front row. Clear the 11 cm divider on the back row.',
   park:'Return above the centre of the back row, tool raised and empty, then fold the links.',
@@ -23,6 +70,7 @@ export const pots = {
 
 export const berry = {
   id:'berry', room:'Packing shed', title:'Sort the strawberries', robot:'Delta robot',
+  rig:benchRig(false),
   goal:'Move the ripe berry at the front of the paused belt to the empty back pocket of the carton.',
   hazard:'Skip the leaf and the filled pocket. Lift the fruit over the 10 cm belt guide.',
   park:'Centre the empty tool over the belt guide, raise it, then retract the linkage.',
@@ -96,6 +144,9 @@ function collision(m,s,n,d) {
     if(n.x<0 && s.placed===0 && s.hold && n.z===m.front) return 'You are back over the source. Carry the load to the right tray.';
     if(n.x>0 && s.placed) return 'This pocket is already filled. Keep the tool raised and return home.';
   }
+  // Custom links have their own swept reach check. Keep the same tool,
+  // load, divider and tray rules regardless of how the arm is supported.
+  if(d.rig)return;
   if(m===pots) {
     const p=scara(n,d);
     if(!p.valid) return 'That point is '+p.reach.toFixed(1)+' cm from the pedestal. Your links reach '+2*d.link+' cm. Try longer links.';

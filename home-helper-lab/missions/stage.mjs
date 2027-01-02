@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import {OrbitControls} from '../vendor/OrbitControls.js';
 import {HomeSoftwareRenderer} from '../home/software-renderer.js';
+import {linkage} from './linkage.mjs';
 
 const V = T.Vector3, up = new V(0,1,0);
 const texture = (w,h,draw) => {
@@ -134,7 +135,7 @@ export function stage(host) {
   const rim=new T.DirectionalLight(0xd5efff,software?.17:.88);
   rim.position.set(1,1,-2);
   scene.add(new T.HemisphereLight(0xfffefa,0xe5ded9,1.88),key,key.target,rim);
-  let mounted,model,g,queued,mode='room';
+  let mounted,model,g,queued,mode='room',armPoints=null;
   function draw(){
     if(!queued)queued=requestAnimationFrame(()=>{
       queued=0;
@@ -154,28 +155,49 @@ export function stage(host) {
     mode=which;
     if(!model)return;
     const {target,span,view}=model;
-    const dir=which==='top'?[0,1,.0001]:which==='front'?[0,.09,1]:view;
+    const dir=which==='top'?[0,1,.0001]:which==='front'?[0,.09,1]:which==='arm'?[.67,.62,1]:view;
     orbit.target.set(...target);
     camera.position.set(...dir).normalize().multiplyScalar(span*2).add(orbit.target);
     camera.near=span*.001; camera.far=span*12;
-    camera.zoom=1;camera.updateProjectionMatrix(); orbit.update();draw();
+    camera.zoom=1;camera.updateProjectionMatrix(); orbit.update();
+    if(which==='arm')frameArm(true);
+    draw();
+  }
+  // Keep the arm centred while students inspect the joints on a moving
+  // platform. Preserve orbit angles and manual zoom during a program.
+  function frameArm(fit){
+    if(mode!=='arm'||!armPoints)return;
+    const bounds=new T.Box3().setFromPoints(armPoints.map(p=>new V(...p)));
+    const center=bounds.getCenter(new V());
+    camera.position.add(center.clone().sub(orbit.target));
+    orbit.target.copy(center);
+    if(fit){
+      const diameter=bounds.getSize(new V()).length()+mounted.rig.size*17;
+      camera.zoom=T.MathUtils.clamp(1.7*Math.min(camera.right,camera.top)/diameter,.55,4);
+      camera.updateProjectionMatrix();
+    }
+    orbit.update();
   }
   function clear(){
     if(!g)return;
-    scene.remove(g.root);g.dispose();g=model=mounted=null;
+    scene.remove(g.root);g.dispose();g=model=mounted=armPoints=null;
   }
   function build(m,d,s){
     const first=mounted!==m;
     clear(); mounted=m;g=graphics(software);
     scene.add(g.root);model=m.scene(g,d);
+    if(d.rig){
+      const arm=linkage(g,m,d),update=model.update.bind(model);
+      model.update=state=>{update(state);armPoints=arm(state);};
+    }
     const {span:a,target}=model;
     key.target.position.set(...target);key.position.set(.5*a,1.4*a,.74*a).add(key.target.position);
     Object.assign(key.shadow.camera,{top:a,bottom:-a,left:-a,right:a,near:.01*a,far:4*a});
     key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.0014*a;
-    resize();if(first)view('room');
-    model.update(s);draw();
+    resize();if(first||(!d.rig&&mode==='arm'))view('room');
+    model.update(s);frameArm(true);draw();
   }
   orbit.addEventListener('change',draw);
   new ResizeObserver(resize).observe(host);
-  return {build,view,clear,update(s){model?.update(s);draw();},zoom(f){camera.zoom=T.MathUtils.clamp(camera.zoom*f,.55,4);camera.updateProjectionMatrix();draw();},software};
+  return {build,view,clear,update(s,fit=false){model?.update(s);frameArm(fit);draw();},zoom(f){camera.zoom=T.MathUtils.clamp(camera.zoom*f,.55,4);camera.updateProjectionMatrix();draw();},software};
 }
