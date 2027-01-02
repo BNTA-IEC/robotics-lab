@@ -2,24 +2,119 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#147d78">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12665c">
   <title>Home Helper Lab · BNTA</title>
-  <meta name="description" content="Design a mobile arm for three home missions or test a rigid fork and hook on a tapered vase and a coffee mug.">
+  <meta name="description" content="Explore an interactive house and garden. Design eight robots, fit their tools and program a complete journey from parking spot to task and back.">
   <link rel="icon" type="image/png" href="../assets/bnta-tree.png">
-  <link rel="stylesheet" href="home/home.css?v=bnta-1">
-  <link rel="stylesheet" href="home/tools.css?v=2">
+  <link rel="stylesheet" href="missions/lab.css">
 </head>
-<body data-stage="intro">
+<body>
 <header>
   <div class="brand">
-    <a href="../" title="Robotics Lab / 机器人实验室" aria-label="BNTA Robotics Lab / 机器人实验室">
-      <img src="../assets/bnta-tree.png" width="36" height="36" alt="BNTA">
-    </a>
-    <span>Home Helper Lab<small>BNTA · <span lang="zh-Hans">家庭机器人助手</span></small></span>
+    <a href="../" aria-label="BNTA Robotics Lab" title="Robotics Lab"><img src="../assets/bnta-tree.png" alt="BNTA" width="40" height="40"></a>
+    <a href="#" class="wordmark">Home Helper Lab<small>BNTA · 家庭机器人助手</small></a>
   </div>
-  <div class="file-actions"><span id="saveStatus">Starting…</span><button disabled id="newProject">Projects</button><button disabled id="saveFile">Save</button><button disabled id="openFile">Open</button></div>
+  <div class="actions">
+    <span id="local"></span>
+    <button id="guide" data-icon="book">Guide</button>
+    <button id="open" data-icon="open">Open</button>
+    <button id="save" data-icon="save">Save</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
 </header>
-<nav class="progress" aria-label="Your progress"><span id="stepLabel">Your tasks</span><div id="stageTrack"></div><span class="one-robot">See · design · program · test</span><button id="myPlan" hidden>My plan</button><button id="taskBrief">Task details</button><button id="watchTutorial" disabled>Watch demo</button></nav>
-<main><section id="workspace" aria-label="3D house workspace"><div id="view"><div id="loading" role="status">Preparing your house…</div><div id="markers" aria-hidden="true"></div><div class="view-toolbar"><button id="homeView">Mission area</button><button id="exploreDoor" hidden title="Open or close the door while exploring. The robot task starts with it closed.">Open front door</button><button id="cityView" hidden>Neighbourhood</button><button id="topView">Top view</button><button id="tcpGuide" hidden aria-pressed="true">TCP guide</button><button id="followRobot" hidden aria-pressed="true">Follow robot</button><button id="robotView">My robot</button><button id="jobView">Task view</button></div><div id="referenceChoices"></div><aside id="miniMap" aria-label="Your location in the house"></aside><div id="walkControls" aria-label="Look around"><strong class="camera-label">Look around</strong><div class="walk-buttons"><button data-walk="back" aria-label="Walk back">Walk back</button><button data-walk="forward" aria-label="Walk forward">Walk forward</button></div><span data-walk-status role="status" aria-live="polite"></span><small>Moves your view, not the robot</small></div><div id="lookReticle" aria-hidden="true"></div><div id="mouseLookHelp">Move mouse to look · click to step · E to inspect · Esc to leave</div><div id="tcpReadout" hidden role="status"></div><div id="sceneHint">Drag to look · use Walk forward to walk</div><div id="sceneMessage" role="status"></div></div><div id="contextBar"><span id="contextTitle">A robot for the household</span><span id="contextText">One robot for three household tasks.</span></div></section><aside id="panel" aria-label="Current step"></aside></main>
-<footer><button disabled id="back">Previous step</button><p id="stepHint" role="status"></p><button disabled id="next" class="primary">Plan my robot</button></footer><div id="toast" role="status" aria-live="polite"></div><input id="fileInput" type="file" accept=".json,application/json" hidden><script src="home/startup.js?v=home-startup-2"></script><script type="module">import('./home/main.js?v=fixed-tools-1').catch(error=>window.homeStartup.fail(error));</script><script nomodule>window.homeStartup.fail('This browser does not support JavaScript modules. Update Chrome or Edge and reload.');</script><noscript>JavaScript is required to display the 3D house. Enable it for this site and reload.</noscript></body></html>
+
+<main id="map">
+  <section class="welcome">
+    <div>
+      <h1>Choose a mission</h1>
+      <p>Design a robot, fit a tool and program its trip from park to task and back.</p>
+    </div>
+    <div class="meter"><strong id="score">0 / 8 complete</strong><div id="bars"></div></div>
+  </section>
+  <div class="atlas">
+    <div class="property">
+      <div id="plot">
+        <img src="missions/house.webp" alt="Cutaway house with a greenhouse, kitchen, pantry, entryway, packing room, glass wall, lawn and vegetable garden" width="1536" height="1024" fetchpriority="high">
+        <nav id="pins" aria-label="Choose on the house map"></nav>
+      </div>
+    </div>
+    <nav id="directory" aria-label="All eight missions">
+      <p id="loading" role="status">Preparing your robots…</p>
+    </nav>
+  </div>
+  <div class="more">
+    <strong>More labs</strong><a href="fixed-tools.html" data-icon="tools">Fixed Tool Lab</a><a href="classic.html" data-icon="box">Classic Mobile Lab</a>
+    <span>Older project files open in their original labs.</span>
+  </div>
+</main>
+
+<main id="mission" hidden>
+  <nav class="crumbs">
+    <a href="#" data-icon="back" id="leave">All missions</a>
+    <span id="counter"></span>
+    <div class="right"><button id="brief" data-icon="target">Mission brief</button><button id="example" data-icon="eye">Example</button></div>
+  </nav>
+  <div class="workbench">
+    <section class="viewer">
+      <div class="missionTitle">
+        <div class="kicker" id="place"></div>
+        <h1 id="job" tabindex="-1"></h1>
+        <p id="goal"></p>
+      </div>
+      <div id="viewport">
+        <div class="viewtools">
+          <button data-view="room" title="Reset 3D view" aria-label="Reset 3D view" data-icon="cube"></button>
+          <button data-view="top">Top</button>
+          <button data-view="front">Front</button>
+          <button id="closer" title="Zoom in" aria-label="Zoom in" data-icon="plus"></button>
+          <button id="farther" title="Zoom out" aria-label="Zoom out" data-icon="minus"></button>
+        </div>
+        <span id="cameraHint">Drag to orbit</span>
+      </div>
+      <div id="report">
+        <div class="journey"><span id="phase"></span><div id="flags"></div></div>
+        <div id="feedback" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+    <aside class="console">
+      <nav class="tabs" aria-label="Build and test"><button id="designTab">1 &nbsp; Design</button><button id="codeTab">2 &nbsp; Program</button></nav>
+      <section id="design"></section>
+      <section id="program" hidden>
+        <div id="demoDesign" hidden></div>
+        <div id="blocks">
+          <div class="titleRow"><h2 id="addTitle">Add a command</h2><button id="cancelInsert" hidden>Cancel</button><button id="reference" data-icon="info">Key</button></div>
+          <div id="palette"></div>
+          <label class="preview"><input id="auto" type="checkbox" checked> Preview each command as I add it</label>
+        </div>
+        <div class="editbar">
+          <h2 id="length">Sequence</h2>
+          <button id="undo" data-icon="undo" aria-label="Undo change" title="Undo"></button>
+          <button id="redo" data-icon="redo" aria-label="Redo change" title="Redo"></button>
+          <button id="clear" data-icon="trash">Clear</button>
+        </div>
+        <div id="sequence" aria-label="My command sequence"></div>
+        <div class="playbar">
+          <button id="rewind" data-icon="rewind" title="Back to start" aria-label="Back to start"></button>
+          <button id="step" data-icon="step">Step</button>
+          <button id="run" class="primary" data-icon="play">Run</button>
+          <select aria-label="Playback speed" id="speed"><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+        </div>
+      </section>
+    </aside>
+  </div>
+  <div id="complete" hidden><span></span><button id="next" class="primary">Next mission</button></div>
+</main>
+<dialog id="details" aria-labelledby="dialogTitle"><div class="titleRow"><h2 id="dialogTitle"></h2><button data-close data-icon="x" aria-label="Close"></button></div><div id="content"></div></dialog>
+<div id="notice" role="status" hidden></div>
+<noscript>Enable JavaScript to run these robot simulations.</noscript>
+<script type="module">
+import('./missions/app.mjs').catch(error=>{
+  const p=document.querySelector('#loading')||document.querySelector('#notice');
+  p.hidden=false;
+  p.textContent='The mission files could not start. Reload the hosted page or use a local web server. '+error.message;
+  console.error(error);
+});
+</script>
+</body>
+</html>

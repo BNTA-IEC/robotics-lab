@@ -1,6 +1,31 @@
 # <img src="../assets/bnta-tree.png" width="40" alt="BNTA"> Home Helper Lab · 家庭机器人助手
 
-Design a mobile robot arm and test it in a simulated home. This Grade 7 lab connects arm geometry, movement planning and physical contact.
+[Explore the house and garden](https://bnta-iec.github.io/robotics-lab/home-helper-lab/). Choose a location on the map, adjust the robot, choose an attachment and program a complete trip. Each job starts in its parking position. Both **Task** and **Parked** must be checked at the end.
+
+## Eight missions
+
+| Location | Mechanism | Design challenge |
+| --- | --- | --- |
+| [Entryway](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#parcel) | Mobile manipulator | Reach the parcel over the mat, avoid the boots and place it on the bench. |
+| [Greenhouse](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#pots) | SCARA | Lift the seedling above the divider and swing around the plant marker. |
+| [Kitchen](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#water) | Articulated arm | Carry a pitcher upright under the tap and control its tilt at the basil. |
+| [Vegetable garden](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#weed) | Cartesian gantry | Remove a dandelion and keep the hanging root clear of the lettuce and hose. |
+| [Packing shed](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#berry) | Delta | Use one tool on three linked arms to move a strawberry into a free pocket. |
+| [Window](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#glass) | Suction climber | Cover the marked pane without gaps and finish attached at the pickup mark. |
+| [Lawn](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#mow) | Mowing rover | Fit eight strips around the tree, stop cutting and reverse into the dock. |
+| [Pantry](https://bnta-iec.github.io/robotics-lab/home-helper-lab/#pantry) | Shelf lift | Raise a cereal carton over a shelf lip and deliver it to the lower ledge. |
+
+## Design and program
+
+1. Open **Mission brief**. Sketch what the robot should avoid and where the empty tool should finish. Choose a tool and adjust its robot's dimensions in **Design**. Drag to orbit the scene, or use the top and front views.
+2. In **Program**, tap commands in order. **Key** explains each move. Leave preview on to try the moves immediately, or turn it off to predict a whole route first. A program holds up to 80 commands.
+3. Use **Step** to advance one command. **Run** replays from the starting pose. Select a row to inspect a specific movement. If blocked, use **+** on that row to insert a missing command, or move, copy or delete individual steps.
+4. Change a dimension and rerun the same commands. A tool that lifts a load may still fail to control it. Ask which change solved the problem. **Example** opens a separate worked solution. **My design** restores the student's work. Examples do not earn progress.
+5. **Save** downloads the designs, commands and completion records for all eight missions. **Open** validates the file before replacing the current project. The browser also keeps a local copy when storage is available. Save before sharing a device.
+
+These are classroom simulations using discrete movement stops and task-specific reach, clearance and contact rules. They do not simulate every collision, force or motor, and do not operate real equipment. The kitchen uses coordinated wrist positions and tilt instead of independent joint commands. For direct joint control, visit [Robot Arm Lab](../robot-arm-lab/).
+
+Older files remain usable in their original tools. [Classic Mobile Lab](classic.html) and [Fixed Tool Lab](fixed-tools.html) keep separate project formats.
 
 ## Fixed Tool Lab
 
@@ -10,7 +35,9 @@ The lab remembers both tools for each object in this tab. **View trials** restor
 
 [Watch the demonstration](https://bnta-iec.github.io/robotics-lab/home-helper-lab/media/fixed-tools.mp4) · [Teacher notes, geometry and sources](FIXED-TOOLS.md)
 
-## Mobile arm missions
+## Classic Mobile Lab
+
+[Open the original three mobile arm missions](https://bnta-iec.github.io/robotics-lab/home-helper-lab/classic.html) to build a robot link by link or reopen an earlier classroom project.
 
 1. Choose **Add first link** or **Try 3 links**. Use **End effector → Change** to compare tools. Select a joint to change its movement, link length or angle.
 2. Switch between **At the start** and **At the finish**. The dotted line connects the tool centre and object centre at an example stop, 130 cm from the object. The numbers measure their horizontal and vertical separation. A suction pad needs to meet a face of the object. A zero gap between centres is not a grasp test.
